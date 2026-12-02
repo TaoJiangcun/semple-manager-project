@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsRebateSecondInfoMapper">
+    <select id="findsubAdvertiserIdByPendingEefectiveAndInEefective" resultType="java.lang.String">
+        SELECT s1.sub_advertiser_id FROM xhs_rebate_second_info t
+        Left Join xhs_advertiser_acct_info s1 on s1.id=t.advertiser_acct_info_id
+        WHERE t.deleted=1 AND t.effective_status_code in('PENDING_EFFECTIVE','IN_EFFECTIVE')
+        and s1.id in
+        <foreach item='advertiserAcctInfoId' index='index' collection="advertiserAcctInfoIds" open='(' separator=',' close=')'>
+            #{advertiserAcctInfoId}
+        </foreach>
+    </select>
+    <select id="findGroupByEffectiveStatusCount" resultType="com.semple.manager.base.vo.resp.QueryRebateEffectiveStatusCountRespVo">
+        SELECT
+        count(1) as total, t.effective_status_code as effectiveStatusCode
+        FROM xhs_rebate_second_info t
+        LEFT JOIN agent_info ai ON ai.id =t.agent_id
+        WHERE t.deleted=1 and ai.corporate_id = #{corporateId}
+        <if test="agentId != null">
+            and t.agent_id = #{agentId}
+        </if>
+        <if test="rePointId != null and rePointId != ''">
+            and t.id = #{rePointId}
+        </if>
+        GROUP BY t.effective_status_code
+    </select>
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsRebateSecondInfoRespVo">
+        SELECT
+            t.id id,
+            t.effective_time as effectiveTime,
+            t.end_time as endTime,
+            t.effective_status_code effectiveStatusCode,
+            t.advertiser_acct_info_id advertiserAcctInfoId,
+            s4.sub_advertiser_id subAdvertiserId,
+            s4.sub_advertiser_name subAdvertiserName,
+            t.agent_id agentId,
+            ai.agent_name agentName,
+            t.rebate_type rebateType,
+            s3.rebate_type_name rebateTypeName,
+            t.public_policy publicPolicy,
+            t.public_after publicAfter,
+            t.private_policy privatePolicy,
+            t.private_after privateAfter,
+            t.create_by createBy,
+            s5.user_name createName,
+            t.create_time as createTime
+        FROM xhs_rebate_second_info t
+        LEFT JOIN agent_info ai ON ai.id = t.agent_id
+        LEFT JOIN rebate_type s3 ON s3.id = t.rebate_type
+        LEFT JOIN xhs_advertiser_acct_info s4 ON s4.id= t.advertiser_acct_info_id
+        LEFT JOIN sys_user s5 ON s5.id = t.create_by
+        WHERE t.deleted=1
+        <if test="corporateId != null">
+            and  ai.corporate_id = #{corporateId}
+        </if>
+        <if test="agentId != null">
+            and t.agent_id = #{agentId}
+        </if>
+        <if test="id != null">
+            and t.id = #{id}
+        </if>
+        <if test="effectiveStatus != null and effectiveStatus != ''">
+            and t.effective_status_code = #{effectiveStatus}
+        </if>
+        <if test="subAdvertiser != null and subAdvertiser != ''">
+            AND (s4.sub_advertiser_name LIKE CONCAT('%',#{subAdvertiser},'%') or s4.sub_advertiser_id LIKE CONCAT('%',#{subAdvertiser},'%') )
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsRebateSecondInfoRespVo">
+        SELECT
+            t.id id,
+            t.effective_time as effectiveTime,
+            t.end_time as endTime,
+            t.effective_status_code effectiveStatusCode,
+            t.advertiser_acct_info_id advertiserAcctInfoId,
+            s4.sub_advertiser_id subAdvertiserId,
+            s4.sub_advertiser_name subAdvertiserName,
+            t.agent_id  agentId,
+            s2.agent_name agentName,
+            t.rebate_type rebateType,
+            s3.rebate_type_name rebateTypeName,
+            t.public_policy publicPolicy,
+            t.public_after publicAfter,
+            t.private_policy privatePolicy,
+            t.private_after privateAfter,
+            t.create_by createBy,
+            s5.user_name createName,
+            t.create_time as createTime
+        FROM xhs_rebate_second_info t
+        LEFT JOIN rebate_type s3 ON s3.id = t.rebate_type
+        LEFT JOIN xhs_advertiser_acct_info s4 ON s4.id= t.advertiser_acct_info_id
+        LEFT JOIN agent_info s2 ON s2.id = s4.agent_id
+        LEFT JOIN sys_user s5 ON s5.id = t.create_by
+        WHERE s2.corporate_id = #{corporateId} and t.deleted=1 and t.effective_status_code='IN_EFFECTIVE'
+        <if test="agentId != null">
+            and t.agent_id = #{agentId}
+        </if>
+        <if test="subAdvertiserIds != null">
+            and s4.sub_advertiser_id in
+            <foreach collection="subAdvertiserIds" item="subAdvertiserId" open="(" separator="," close=")">
+                #{subAdvertiserId}
+            </foreach>
+        </if>
+    </select>
+    <select id="findInList" resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsRebateSecondInfoRespVo">
+        SELECT
+        t.id id,
+        t.effective_time as effectiveTime,
+        t.end_time as endTime,
+        t.effective_status_code effectiveStatusCode,
+        t.advertiser_acct_info_id advertiserAcctInfoId,
+        s4.sub_advertiser_id subAdvertiserId,
+        s4.sub_advertiser_name subAdvertiserName,
+        t.agent_id  agentId,
+        s2.agent_name agentName,
+        t.rebate_type rebateType,
+        s3.rebate_type_name rebateTypeName,
+        t.public_policy publicPolicy,
+        t.public_after publicAfter,
+        t.private_policy privatePolicy,
+        t.private_after privateAfter,
+        t.create_by createBy,
+        s5.user_name createName,
+        t.create_time as createTime
+        FROM xhs_rebate_second_info t
+        LEFT JOIN agent_info s1 ON s1.id = t.agent_id
+        LEFT JOIN rebate_type s3 ON s3.id = t.rebate_type
+        LEFT JOIN xhs_advertiser_acct_info s4 ON s4.id= t.advertiser_acct_info_id
+        LEFT JOIN agent_info s2 ON s2.id = s4.agent_id
+        LEFT JOIN sys_user s5 ON s5.id = t.create_by
+        WHERE t.deleted=1
+        <if test="rebateInfoIds!=null and rebateInfoIds.size()>0">
+            and t.id in
+            <foreach collection="rebateInfoIds" item="rebateInfoId" open="(" separator="," close=")">
+                #{rebateInfoId}
+            </foreach>
+        </if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="findsubAdvertiserIdByPendingEefective" resultType="java.lang.String">
+        SELECT s1.sub_advertiser_id FROM xhs_rebate_second_info t
+        Left Join xhs_advertiser_acct_info s1 on s1.id=t.advertiser_acct_info_id
+        WHERE t.deleted=1 AND t.effective_status_code ='PENDING_EFFECTIVE'
+        and s1.id in
+        <foreach item='advertiserAcctInfoId' index='index' collection="advertiserAcctInfoIds" open='(' separator=',' close=')'>
+            #{advertiserAcctInfoId}
+        </foreach>
+    </select>
+    <select id="findNotInRebateInfoByAdvertiserAcctInfoIds" resultType="java.lang.String">
+        SELECT s1.sub_advertiser_id
+        FROM xhs_advertiser_acct_info s1
+        LEFT JOIN xhs_rebate_second_info t
+        ON t.advertiser_acct_info_id = s1.id
+        AND t.deleted = 1
+        WHERE t.id IS NULL
+        <if test="advertiserAcctInfoIds != null and advertiserAcctInfoIds.size()>0">
+            and s1.id in
+            <foreach item='advertiserAcctInfoId' index='index' collection="advertiserAcctInfoIds" open='(' separator=',' close=')'>
+                #{advertiserAcctInfoId}
+            </foreach>
+        </if>
+    </select>
+</mapper>

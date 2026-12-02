@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.RebateInsertApprovalMapper">
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryAddRebateApprovalRespVo">
+        SELECT
+            t.id,
+            t.applicant_id,
+            applicant.user_name as applicantName,
+            t.cust_id,
+            cust.cust_name as custName,
+            t.effective_type,
+            t.effective_time,
+            t.approval_code,
+            t.approval_status_code,
+            approvalStatus.dict_item_name as approvalStatusDesc,
+            t.create_time as createTime
+        FROM rebate_insert_approval t
+        LEFT JOIN sys_dict_item approvalStatus ON  approvalStatus.dict_type_code = 'APPROVAL_STATUS' AND  approvalStatus.dict_item_value=t.approval_status_code
+        LEFT JOIN customer_info cust ON cust.id=t.cust_id
+        LEFT JOIN sys_user applicant ON applicant.id = t.applicant_id
+        ${ew.customSqlSegment}
+    </select>
+</mapper>

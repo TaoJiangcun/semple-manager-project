@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.tx.TxRebateInfoMapper">
+    <select id="countEffectiveStatus" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM tx_rebate_info
+        WHERE deleted=1
+          <if test="agentId!=null">
+              and agent_id=#{agentId}
+          </if>
+          <if test="industryClassId!=null">
+              and industry_class_id=#{industryClassId}
+          </if>
+          <if test="custId!=null and custId!=''">
+              and cust_id=#{custId}
+          </if>
+          <if test="effectiveStatusCodes!=null">
+              and effective_status_code in
+              <foreach item="item" index="index" collection="effectiveStatusCodes" open="(" separator="," close=")">
+                  #{item}
+              </foreach>
+          </if>
+    </select>
+    <select id="findListByIds" resultType="com.semple.manager.base.vo.resp.QueryTxRebateInfoRespVo">
+        SELECT
+            tri.id,
+            tri.cust_id,
+            ci.cust_name,
+            tri.agent_id,
+            ai.agent_name,
+            tri.industry_class_id,
+            tici.industry_class_name,
+            tri.public_policy,
+            tri.public_after,
+            tri.private_policy,
+            tri.private_after,
+            rt.rebate_type_name rebateTypeDesc,
+            tri.effective_status_code,
+            effectiveStatus.dict_item_name effectiveStatusDesc,
+            DATE_FORMAT(tri.effective_time, '%Y-%m-%d %H:%i') as effectiveTime,
+            DATE_FORMAT(tri.end_time, '%Y-%m-%d %H:%i') as endTime,
+            su.user_name createName
+        FROM tx_rebate_info tri
+        LEFT JOIN customer_info ci ON ci.id = tri.cust_id
+        LEFT JOIN agent_info ai ON ai.id = tri.agent_id
+        LEFT JOIN tx_industry_class_info tici ON tici.id= tri.industry_class_id
+        LEFT JOIN rebate_type rt ON rt.id = tri.rebate_type_id
+        LEFT JOIN sys_dict_item effectiveStatus ON effectiveStatus.dict_type_code = 'EFFECTIVE_STATUS' AND tri.effective_status_code = effectiveStatus.dict_item_value
+        LEFT JOIN sys_user su ON su.id = tri.create_by
+        WHERE tri.deleted=1
+          <if test="ids!=null">
+              and tri.id in
+              <foreach item="item" index="index" collection="ids" open="(" separator="," close=")">
+                  #{item}
+              </foreach>
+          </if>
+        ORDER BY tri.id DESC
+    </select>
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryTxRebateInfoRespVo">
+        SELECT
+            t.id,
+            t.cust_id,
+            cust.cust_name,
+            t.agent_id,
+            ai.agent_name,
+            t.industry_class_id,
+            tici.industry_class_name,
+            t.public_policy,
+            t.public_after,
+            t.private_policy,
+            t.private_after,
+            rt.rebate_type_name rebateTypeDesc,
+            t.effective_status_code,
+            effectiveStatus.dict_item_name effectiveStatusDesc,
+            DATE_FORMAT(t.effective_time, '%Y-%m-%d %H:%i') as effectiveTime,
+            DATE_FORMAT(t.end_time, '%Y-%m-%d %H:%i') as endTime,
+            su.user_name createName
+        FROM tx_rebate_info t
+                 LEFT JOIN rebate_type rt ON t.rebate_type_id = rt.id
+                 LEFT JOIN agent_info ai ON t.agent_id = ai.id
+                 LEFT JOIN tx_industry_class_info tici ON t.industry_class_id = tici.id
+                 LEFT JOIN sys_dict_item effectiveStatus ON effectiveStatus.dict_type_code = 'EFFECTIVE_STATUS' AND
+                                                            t.effective_status_code = effectiveStatus.dict_item_value
+                 LEFT JOIN customer_info cust ON t.cust_id = cust.id
+                 LEFT JOIN sys_user su ON t.create_by = su.id
+        WHERE t.deleted = 1
+        <if test="corporateId!=null">
+            and ai.corporate_id=#{corporateId}
+        </if>
+        <if test="custId!=null and custId!=''">
+            and t.cust_id= #{custId}
+        </if>
+        <if test="agentId!=null">
+            and t.agent_id= #{agentId}
+        </if>
+        <if test="industryClassId!=null">
+            and t.industry_class_id= #{industryClassId}
+        </if>
+        <if test="effectiveStatus != null and effectiveStatus != ''">
+            and t.effective_status_code = #{effectiveStatus}
+        </if>
+        <if test="rePointId!=null and rePointId!=''">
+            and t.id= #{rePointId}
+        </if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="findGroupByEffectiveStatusCount" resultType="com.semple.manager.base.vo.resp.QueryRebateEffectiveStatusCountRespVo">
+        select
+        count(1) as total, effective_status_code as effectiveStatusCode
+        from
+        tx_rebate_info t
+        left join customer_info as cust on t.cust_id = cust.id
+        LEFT JOIN agent_info ON t.agent_id = agent_info.id
+        where t.deleted = 1
+        <if test="corporateId!=null">
+            and agent_info.corporate_id= #{corporateId}
+        </if>
+        <if test="custId!=null and custId!=''">
+            and t.cust_id= #{custId}
+        </if>
+        <if test="effectiveStatus!=null and effectiveStatus!=''">
+            and t.effective_status_code= #{effectiveStatus}
+        </if>
+        group by t.effective_status_code
+    </select>
+    <select id="findUpdateRebate" resultType="com.semple.manager.base.vo.resp.QueryTxRebateInfoRespVo">
+        SELECT
+        t.id,
+        t.cust_id,
+        cust.cust_name,
+        t.agent_id,
+        ai.agent_name,
+        t.industry_class_id,
+        tici.industry_class_name,
+        t.public_policy,
+        t.public_after,
+        t.private_policy,
+        t.private_after,
+        rt.rebate_type_name rebateTypeDesc,
+        t.effective_status_code,
+        effectiveStatus.dict_item_name effectiveStatusDesc,
+        DATE_FORMAT(t.effective_time, '%Y-%m-%d %H:%i') as effectiveTime,
+        DATE_FORMAT(t.end_time, '%Y-%m-%d %H:%i') as endTime,
+        su.user_name createName
+        FROM (select * from tx_rebate_info where effective_status_code ='IN_EFFECTIVE') t
+        LEFT JOIN rebate_type rt ON t.rebate_type_id = rt.id
+        LEFT JOIN agent_info ai ON t.agent_id = ai.id
+        LEFT JOIN tx_industry_class_info tici ON t.industry_class_id = tici.id
+        LEFT JOIN sys_dict_item effectiveStatus ON effectiveStatus.dict_type_code = 'EFFECTIVE_STATUS' AND
+        t.effective_status_code = effectiveStatus.dict_item_value
+        LEFT JOIN customer_info cust ON t.cust_id = cust.id
+        LEFT JOIN sys_user su ON t.create_by = su.id
+        WHERE t.deleted = 1
+        <if test="corporateId!=null">
+            and ai.corporate_id=#{corporateId}
+        </if>
+        <if test="id!=null and id !=''">
+            and t.id= #{id}
+        </if>
+        <if test="custId!=null and custId!=''">
+            and t.cust_id= #{custId}
+        </if>
+        <if test="agentId!=null">
+            and t.agent_id= #{agentId}
+        </if>
+        <if test="industryClassId!=null">
+            and t.industry_class_id= #{industryClassId}
+        </if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="queryRebateInfo" resultType="com.semple.manager.base.vo.resp.QueryTxRebateInfoRespVo">
+        SELECT
+            t.id,
+            t.cust_id,
+            cust.cust_name,
+            t.agent_id,
+            ai.agent_name,
+            t.industry_class_id,
+            tici.industry_class_name,
+            t.public_policy,
+            t.public_after,
+            t.private_policy,
+            t.private_after,
+            t.rebate_type_id,
+            rt.rebate_type_name rebateTypeDesc,
+            t.effective_status_code,
+            effectiveStatus.dict_item_name effectiveStatusDesc,
+            DATE_FORMAT(t.effective_time, '%Y-%m-%d %H:%i') as effectiveTime,
+            DATE_FORMAT(t.end_time, '%Y-%m-%d %H:%i') as endTime,
+            t.create_by,
+            su.user_name createName
+        FROM (select * from tx_rebate_info where effective_status_code ='IN_EFFECTIVE') t
+        LEFT JOIN rebate_type rt ON t.rebate_type_id = rt.id
+        LEFT JOIN agent_info ai ON t.agent_id = ai.id
+        LEFT JOIN tx_industry_class_info tici ON t.industry_class_id = tici.id
+        LEFT JOIN sys_dict_item effectiveStatus ON effectiveStatus.dict_type_code = 'EFFECTIVE_STATUS' AND
+                                                            t.effective_status_code = effectiveStatus.dict_item_value
+        LEFT JOIN customer_info cust ON t.cust_id = cust.id
+        LEFT JOIN sys_user su ON t.create_by = su.id
+        WHERE
+          t.deleted = 1
+        <if test="custId!=null and custId!=''">
+            and t.cust_id= #{custId}
+        </if>
+        <if test="agentId!=null">
+            and t.agent_id= #{agentId}
+        </if>
+        <if test="industryClassId!=null">
+            and t.industry_class_id= #{industryClassId}
+        </if>
+    </select>
+    <select id="countRelativeRebateByIndustryClassIdAndEffectiveStatus" resultType="java.lang.Integer">
+        SELECT
+        count(1)
+        FROM tx_rebate_info t
+        WHERE t.deleted = 1
+        <if test="industryClassId!=null">
+            and t.industry_class_id= #{industryClassId}
+        </if>
+        <if test="effectiveStatus!=null">
+            and t.effective_status_code in
+          <foreach collection="effectiveStatus" item="item" separator="," open="(" close=")">
+            #{item}
+          </foreach>
+
+        </if>
+    </select>
+</mapper>

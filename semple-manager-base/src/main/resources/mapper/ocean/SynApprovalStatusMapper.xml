@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.SynApprovalStatusMapper">
+    <select id="queryPendingApproval" resultType="com.semple.manager.base.bean.vo.QueryPendingApprovalVo">
+            select
+                ri.approval_code as approvalCode,
+                ri.id,
+                k.corporate_id as corporateId,
+                'rebate_insert' as type
+            from rebate_insert_approval as ri left join (select c.id,u.corporate_id from customer_info as c left join sys_user as u on (c.respons_id = u.id)) as k on (ri.cust_id = k.id) where ri.deleted =1 and ri.approval_status_code = 'PENDING_APPROVAL'
+            UNION
+            select
+                ru.approval_code as approvalCode,
+                ru.id,
+                ru.corporate_id as corporateId,
+                'rebate_update' as type
+            from rebate_update_approval as ru  where ru.deleted =1 and ru.approval_status_code = 'PENDING_APPROVAL'
+            UNION
+            select
+                ad.approval_code as approvalCode,
+                ad.id,
+                k.corporate_id as corporateId,
+                'advances_delay' as type
+            from advances_delay_approval as ad left join (select c.id,u.corporate_id from customer_info as c left join sys_user as u on (c.respons_id = u.id)) as k on (ad.cust_id = k.id)  where ad.deleted =1 and ad.approval_status_code = 'PENDING_APPROVAL'
+            UNION
+            select
+                cr.approval_code as approvalCode,
+                cr.id,
+                k.corporate_id as corporateId,
+                'customer_refund_cash' as type
+            from customer_refund_cash_approval as cr left join (select c.id,u.corporate_id from customer_info as c left join sys_user as u on (c.respons_id = u.id)) as k on (cr.cust_id = k.id) where cr.deleted =1 and cr.approval_status_code = 'PENDING_APPROVAL'
+            UNION
+            select
+                aa.approval_code as approvalCode,
+                aa.id,
+                k.corporate_id as corporateId,
+                'advances' as type
+            from advances_approval as aa left join (select c.id,u.corporate_id from customer_info as c left join sys_user as u on (c.respons_id = u.id)) as k on (aa.cust_id = k.id) where aa.deleted =1 and aa.approval_status_code = 'PENDING_APPROVAL'
+            UNION
+            select
+                ia.approval_code as approvalCode,
+                ia.id,
+                k.corporate_id as corporateId,
+                'invoice' as type
+            from invoice_approval as ia left join (select c.id,u.corporate_id from customer_info as c left join sys_user as u on (c.respons_id = u.id)) as k on (ia.cust_id = k.id)  where ia.deleted =1 and ia.approval_status_code = 'PENDING_APPROVAL'
+    </select>
+</mapper>

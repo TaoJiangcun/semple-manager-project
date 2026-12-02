@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.TransRecordCapitalDetailMapper">
+    <select id="findListByTranId"
+            resultType="com.semple.manager.base.vo.resp.TransRecordCapitalDetailRespVo">
+        SELECT
+            id,
+            tran_time,
+            (CASE `tran_type` WHEN 1 THEN '充值' WHEN 2 THEN '退款' WHEN 3 THEN '转账' ELSE '' END) AS tranType,
+            tran_out_adv_id,
+            tran_out_adv_name,
+            CASE WHEN (select count(1) from acct_type_info as acct where acct.acct_id in (tran_out_adv_id) ) <![CDATA[>]]> 0 THEN '代理商' ELSE '客户'  END tranOutAdvType,
+            tran_in_adv_id,
+            tran_in_adv_name,
+            CASE WHEN (select count(1) from acct_type_info as acct where acct.acct_id in (tran_in_adv_id)) <![CDATA[>]]> 0  THEN  '代理商' ELSE '客户' END tranInAdvType,
+            amount,
+            CASE tran_capital_type WHEN 'CREDIT_BIDDING' THEN '授信竞价' WHEN 'CREDIT_BRAND' THEN '授信品牌' WHEN 'CREDIT_GENERAL' THEN '授信通用' WHEN 'PREPAY_BIDDING' THEN '预付竞价' WHEN 'PREPAY_BRAND' THEN '预付品牌' WHEN 'PREPAY_GENERAL' THEN '预付通用' ELSE '' END tranCapitalType,
+            tran_status,
+            reason
+        FROM trans_record_capital_detail WHERE tran_id=#{tranId} order by tran_time desc
+    </select>
+</mapper>

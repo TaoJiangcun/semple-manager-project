@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.TransRecordOceanDetailSecondaryMapper">
+
+    <select id="queryPage" resultType="com.semple.manager.base.vo.resp.QueryTransDetailRespVo">
+        select
+            DATE_FORMAT(d.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+            (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+            d.`advertiser_id` as advertiserId,
+            d.`advertiser_name` as advertiserName,
+            d.`amount`,
+            d.`rebate_policy` as rebatePolicy,
+            d.`rebate_type_name` as rebateTypeName,
+            d.`rebate_amount` as rebateAmount,
+            d.cust_id as custId,
+            d.customer_reserve_id as customerReserveId,
+            d.`agent_name` as agentName,
+            d.`acct_type_name` as acctTypeClassName,
+            d.`system_tag_name` as systemTagName,
+            d.`industry_class_name` as industryClassName,
+            d.`tran_out_id` as tranOutId
+        from `trans_record_ocean_detail_secondary` as d
+        left join customer_info xci on d.cust_id = xci.id
+        where d.`deleted` = 1
+        <if test="param != null">
+            <if test="param.id != null and param.id != ''">
+                and d.tran_id like concat('%',#{param.id},'%')
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and d.tran_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and d.cust_id = #{param.custId}
+            </if>
+            <if test="param.info != null and param.info != ''">
+                and (d.advertiser_id like concat('%',#{param.info},'%')
+                or d.advertiser_name like concat('%',#{param.info},'%'))
+            </if>
+            <if test="param.corporateId != null">
+                AND xci.`corporate_id` =#{param.corporateId}
+            </if>
+            <if test="param.agentId != null">
+                AND d.`agent_id` =#{param.agentId}
+            </if>
+        </if>
+        order by d.`tran_time` desc
+    </select>
+</mapper>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.payrecord.mapper.xhs.XhsCustomerReserveAcctMapper">
+
+
+    <select id="queryByCustId" parameterType="java.lang.String" resultType="com.semple.manager.base.vo.resp.GetCustReserveAcctRespVo">
+        select
+            c.id,
+            c.cust_id as custId,
+            c.name,
+            (c.reserve_amount - used_advances_amount) as totalAmount,
+            c.reserve_amount reserveAmount,
+            c.used_advances_amount usedAdvancesAmount,
+            c.`frozen_amount` as frozenAmount,
+            c.`business_type` as businessType
+        FROM `xhs_customer_reserve_acct` AS c
+        where c.`deleted` = 1
+        AND c.`cust_id` = #{custId}
+        <if test="businessType !=null and businessType != ''">
+            and c.`business_type` = #{businessType}
+        </if>
+    </select>
+
+</mapper>

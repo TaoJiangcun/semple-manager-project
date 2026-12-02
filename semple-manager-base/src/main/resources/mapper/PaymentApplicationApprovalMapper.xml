@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.PaymentApplicationApprovalMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryPaymentApplicationApprovalRespVo">
+        SELECT
+            t.id,
+            t.cust_id,
+            ci.cust_name,
+            ci.tags  tagStr,
+            t.pay_business_type,
+            t.pay_account_id,
+            t.pay_bank_no,
+            t.pay_bank_name,
+            t.pay_opening_bank,
+            t.pay_opening_bank_num,
+            t.recipient_business_type,
+            t.recipient_account_id,
+            t.recipient_bank_no,
+            t.recipient_bank_name,
+            t.recipient_name,
+            t.reserve_acct_id,
+            t.amount,
+            t.tax_point,
+            t.actual_amount,
+            t.payment_cause,
+            t.invoice_num,
+            t.invoice_file,
+            t.approval_code,
+            t.approval_status_code,
+            t.approval_time,
+            t.deleted, su.user_name createBy,
+            t.approval_time,
+            t.create_time,
+            cra.name reserveAcctName,
+            t.contract_ids
+        FROM payment_application_approval t
+        LEFT JOIN customer_info ci ON ci.id= t.cust_id
+                 Left Join customer_reserve_acct cra ON cra.id = t.reserve_acct_id
+                 Left Join sys_user su ON su.id = t.create_by
+        WHERE t.deleted=1
+        <if test="param != null">
+            <if test="param.corporateId != null">
+                and t.corporate_id= #{param.corporateId}
+            </if>
+            <if test="param.approvalStatusCode != null and param.approvalStatusCode != ''">
+                and t.approval_status_code=#{param.approvalStatusCode}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id =#{param.custId}
+            </if>
+            <if test="param.payBankNo != null and param.payBankNo != ''">
+                and t.pay_bank_no =#{param.payBankNo}
+            </if>
+            <if test="param.recipientBankNo != null and param.recipientBankNo != ''">
+                and t.recipient_bank_no =#{param.recipientBankNo}
+            </if>
+            <if test="param.amount != null">
+                and t.amount =#{param.amount}
+            </if>
+            <if test="param.id != null">
+                and t.id =#{param.id}
+            </if>
+            <if test="param.custTag != null">
+                and JSON_CONTAINS(ci.tags, CONCAT('"',#{param.custTag},'"'))
+            </if>
+        </if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="sumAmount" resultType="java.math.BigDecimal">
+        SELECT
+        COALESCE(SUM(t.actual_amount),0)
+        FROM payment_application_approval t
+        LEFT JOIN customer_info ci ON ci.id= t.cust_id
+        WHERE t.deleted=1
+            <if test="param.corporateId != null">
+                and t.corporate_id= #{param.corporateId}
+            </if>
+            <if test="param.approvalStatusCode != null and param.approvalStatusCode != ''">
+                and t.approval_status_code=#{param.approvalStatusCode}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id =#{param.custId}
+            </if>
+            <if test="param.payBankNo != null and param.payBankNo != ''">
+                and t.pay_bank_no =#{param.payBankNo}
+            </if>
+            <if test="param.recipientBankNo != null and param.recipientBankNo != ''">
+                and t.recipient_bank_no =#{param.recipientBankNo}
+            </if>
+            <if test="param.amount != null">
+                and t.amount =#{param.amount}
+            </if>
+            <if test="param.id != null">
+                and t.id =#{param.id}
+            </if>
+            <if test="param.custTag != null">
+                and JSON_CONTAINS(ci.tags, CONCAT('"',#{param.custTag},'"'))
+            </if>
+    </select>
+</mapper>

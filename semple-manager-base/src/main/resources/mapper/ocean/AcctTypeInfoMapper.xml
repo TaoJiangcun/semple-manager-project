@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AcctTypeInfoMapper">
+
+
+    <sql id="selectLeft">
+        t.id,
+        t.acct_type_name,
+        t.acct_id,
+        t.acct_class_type_id,
+        acct_type_class_info.acct_type_class_name acctClassTypeName,
+        t.agent_id,
+        t.fixed_acct_id fixedAcctId,
+        t.fixed_acct_name fixedAcctName,
+        agent_info.agent_name agentName,
+        createUser.user_name createBy,
+        t.create_time as createTime
+    </sql>
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryAcctTypeInfoPageRespVo">
+        SELECT
+            (
+                SELECT
+                    count(1)
+                FROM industry_class_info
+                         LEFT JOIN acct_type_rule_info ON acct_type_rule_info.effective_status_code = 'IN_EFFECTIVE' AND
+                                                          acct_type_rule_info.id = industry_class_info.acct_type_rule_id
+                WHERE acct_type_rule_info.deleted=1 AND acct_type_rule_info.acct_type_id = t.id AND industry_class_info.deleted=1
+            ) industryClassInfoCount,
+            (
+                SELECT
+                    count(1)
+                FROM distribution_mode
+                WHERE distribution_mode.deleted=1 AND distribution_mode.acct_type_id=t.id
+            ) distributionModeCount ,
+            <include refid="selectLeft" />
+        FROM acct_type_info t
+        LEFT JOIN agent_info ON agent_info.id = t.agent_id
+        LEFT JOIN acct_type_class_info ON acct_type_class_info.id = t.acct_class_type_id
+        LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+        ${ew.customSqlSegment}
+    </select>
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.QueryAcctTypeInfoRespVo">
+        SELECT
+           <include refid="selectLeft" />
+        FROM acct_type_info t
+        LEFT JOIN agent_info ON agent_info.id = t.agent_id
+        LEFT JOIN acct_type_class_info ON acct_type_class_info.id = t.acct_class_type_id
+        LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+        ${ew.customSqlSegment}
+    </select>
+    <select id="findAcctTypeRuleIdIsNotNull" resultType="com.semple.manager.base.vo.resp.QueryAcctTypeInfoRespVo">
+        SELECT
+            distinct t.id,
+                     t.acct_type_name,
+                     t.acct_id,
+                     t.acct_class_type_id,
+                     acct_type_class_info.acct_type_class_name acctClassTypeName,
+                     t.agent_id,
+                     agent_info.agent_name agentName,
+                     createUser.user_name createBy,
+                     t.create_time as createTime
+        FROM acct_type_info t
+                 LEFT JOIN agent_info ON agent_info.id = t.agent_id
+                 LEFT JOIN acct_type_class_info ON acct_type_class_info.id = t.acct_class_type_id
+                 LEFT JOIN acct_type_rule_info ON acct_type_rule_info.acct_type_id=t.id AND acct_type_rule_info.deleted=1
+                 LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+        WHERE acct_type_rule_info.id is not null AND t.agent_id =#{agentId} AND t.deleted = 1
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="findDistributionModeIsNotNull" resultType="com.semple.manager.base.vo.resp.QueryAcctTypeInfoRespVo">
+        SELECT
+            distinct t.id,
+                     t.acct_type_name,
+                     t.acct_id,
+                     t.acct_class_type_id,
+                     acct_type_class_info.acct_type_class_name acctClassTypeName,
+                     t.agent_id,
+                     agent_info.agent_name agentName,
+                     createUser.user_name createBy,
+                     t.create_time as createTime
+        FROM acct_type_info t
+                 LEFT JOIN agent_info ON agent_info.id = t.agent_id
+                 LEFT JOIN acct_type_class_info ON acct_type_class_info.id = t.acct_class_type_id
+                 LEFT JOIN distribution_mode ON distribution_mode.acct_type_id=t.id AND distribution_mode.deleted=1
+                 LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+        WHERE distribution_mode.id is not null AND t.agent_id = #{agentId} AND t.deleted=1
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="queryByAgentIdAndAcctClassTypeId" resultType="com.semple.manager.base.bean.ocean.AcctTypeInfo">
+        select *
+        from acct_type_info
+        where agent_id = #{agentId} and acct_class_type_id = #{acctClassTypeId} and deleted = 1
+        order by create_time asc
+    </select>
+
+
+    <select id="queryByIds" resultType="com.semple.manager.base.vo.resp.AcctTypeInfoRespVo" parameterType="java.util.List">
+        select
+            a.id,
+            a.acct_type_name as acctTypeName,
+            a.acct_id as acctId,
+            a.acct_class_type_id as acctClassTypeId,
+            t.acct_type_class_name as acctTypeClassName,
+           agent.agent_name as agentName
+        FROM  acct_type_info AS a
+            inner join  acct_type_class_info AS t ON (t.id = a.acct_class_type_id)
+            left join agent_info as agent on (a.agent_id = agent.id)
+        WHERE  a.deleted = 1 and
+               a.id in
+                <foreach item="id" collection="list" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+    </select>
+</mapper>

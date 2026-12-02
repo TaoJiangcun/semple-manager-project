@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustomerPayRecordSecondaryMapper">
+
+    <sql id="query">
+        from customer_pay_record_secondary cprs
+        left join recipient_info_secondary cis on cprs.recipient_id = cis.id
+        where cprs.deleted = 1
+        <if test="param != null">
+            <if test="param.id != null">
+                and cprs.id = #{param.id}
+            </if>
+            <if test="param.custId != null and param.custId !=''">
+                and cprs.cust_id = #{param.custId}
+            </if>
+            <if test="param.corporateId != null">
+                and cprs.corporate_id = #{param.corporateId}
+            </if>
+            <if test="param.agentId != null">
+                and cis.agent_id = #{param.agentId}
+            </if>
+            <if test="param.recipientId != null">
+                and cprs.recipient_id = #{param.recipientId}
+            </if>
+            <if test="param.payAmount != null">
+                and cprs.pay_amount = #{param.payAmount}
+            </if>
+            <if test="param.approvalStatus != null">
+                and cprs.approval_status = #{param.approvalStatus}
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and cprs.received_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.businessType != null">
+                and cprs.business_type = #{param.businessType}
+            </if>
+        </if>
+    </sql>
+
+    <select id="pageList" resultType="com.semple.manager.base.vo.resp.CustomerPayRecordSecondaryRespVo">
+        select
+            cprs.id,
+            cprs.business_type,
+            cprs.pay_attribute,
+            cprs.approval_status_code,
+            cprs.approval_code,
+            cprs.cust_id,
+            cprs.agent_id payAgentId,
+            cprs.pay_amount,
+            cprs.reserve_fund_id,
+            cprs.received_time,
+            cis.receipt_name,
+            cis.bank_no,
+            cis.agent_id,
+            cprs.pay_screenshot,
+            cprs.create_by,
+            cprs.create_time,
+            cprs.pay_acct_name,
+            cprs.pay_acct_no
+        <include refid="query" />
+        order by cprs.create_time desc
+    </select>
+
+    <select id="statisticalAmount" resultType="com.semple.manager.base.vo.resp.CustomerPayRecordSecondaryAmountRespVo">
+        select
+            ifnull(sum(case when cprs.business_type = 1 then cprs.pay_amount else 0 end), 0) as payAmount,
+            ifnull(sum(case when cprs.business_type = 2 then cprs.pay_amount else 0 end), 0) as refundAmount
+        <include refid="query" />
+    </select>
+
+</mapper>

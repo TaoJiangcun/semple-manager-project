@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsRebateInsertSecondApprovalMapper">
+    <select id="findPage"
+            resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsRebateInsertSecondApprovalRespVo">
+        SELECT
+        t.id,
+        t.agent_id agentId,
+        s1.agent_name agentName,
+        t.rebate_type rebateType,
+        s2.rebate_type_name rebateTypeName,
+        t.advertiser_acct_num advertiserAcctNum,
+        t.effective_type effectiveType,
+        t.effective_time effectiveTime,
+        t.approval_code approvalCode,
+        t.applicant_id applicantId,
+        s3.user_name applicantName,
+        t.create_time createTime,
+        t.approval_status_code approvalStatusCode,
+        t.public_policy publicPolicy,
+        t.public_after publicAfter,
+        t.private_policy privatePolicy,
+        t.private_after privateAfter,
+        t.create_by
+        FROM xhs_rebate_insert_second_approval t
+        LEFT JOIN agent_info s1 ON s1.id = t.agent_id
+        LEFT JOIN rebate_type s2 ON s2.id =t.rebate_type
+        LEFT JOIN sys_user s3 ON s3.id =t.applicant_id
+        WHERE t.deleted=1 AND s1.corporate_id = #{corporateId}
+        <if test="approvalStatusCode != null and approvalStatusCode != ''">
+            AND t.approval_status_code = #{approvalStatusCode}
+        </if>
+        <if test="subAdvertiserId != null and subAdvertiserId != ''">
+            and t.id in
+            (
+                SELECT xriad.xhs_rebate_insert_approval_id
+                FROM xhs_rebate_insert_second_approval_detail xriad Left Join xhs_advertiser_acct_info xaai ON xaai.id=xriad.advertiser_acct_info_id
+                where xriad.deleted=1 and xaai.sub_advertiser_id= #{subAdvertiserId}
+            )
+        </if>
+        <if test="agentId != null">
+            AND t.agent_id = #{agentId}
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+</mapper>

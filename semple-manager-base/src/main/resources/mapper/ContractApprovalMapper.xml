@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ContractApprovalMapper">
+    <update id="updateContractPendIngEffectiveToInEffective">
+        UPDATE contract_approval set contract_status=3 WHERE deleted=1 and contract_status=2 and DATE(start_time)=DATE(NOW())
+        <if test="corporateId != null">
+            AND corporate_id= #{corporateId}
+        </if>
+    </update>
+    <update id="updateContractInEffectiveToExpirted">
+        UPDATE contract_approval set contract_status=5 WHERE deleted=1 and contract_status in(3,4) and DATE(end_time)=DATE(DATE_SUB(now(),INTERVAL 1 DAY ))
+        <if test="corporateId != null">
+            AND corporate_id= #{corporateId}
+        </if>
+    </update>
+    <select id="findArchiveContractAlert" resultType="com.semple.manager.base.bean.ContractApproval">
+        SELECT
+        *
+        FROM contract_approval
+        WHERE deleted=1 and contract_status=1
+        <if test="corporateId != null">
+            AND corporate_id= #{corporateId}
+        </if>
+        <if test="days != null">
+            and DATE(applicant_time)=DATE(DATE_SUB(NOW(), INTERVAL #{days} DAY))
+        </if>
+    </select>
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryContractApprovalRespVo">
+        SELECT
+        t.id,
+        t.reuse_id,
+        t.corporate_id,
+        t.platform_name,
+        t.cust_id,
+        ci.cust_name,
+        t.contract_business,
+        t.contract_form,
+        t.company_principal,
+        t.cust_principal,
+        t.approval_code,
+        t.approval_status_code,
+        sdi.dict_item_name     approvalStatusDesc,
+        t.start_time,
+        t.end_time,
+        t.advance_status,
+        t.length_of_time,
+        t.file_num,
+        t.file_name,
+        t.original_files,
+        t.updated_files,
+        t.archived_files,
+        t.applicant_id,
+        t.contract_status,
+        su.user_name applicantName,
+        respons.user_name responsName,
+        responsDept.dept_name deptName,
+        t.applicant_time
+        FROM contract_approval t
+        LEFT JOIN sys_dict_item sdi ON sdi.dict_item_value = t.approval_status_code AND sdi.dict_type_code='APPROVAL_STATUS'
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN sys_user respons ON respons.id = ci.respons_id
+        LEFT JOIN sys_dept responsDept ON responsDept.id = respons.dept_id
+        LEFT JOIN sys_user su ON  su.id = t.applicant_id
+        WHERE t.deleted=1
+        <if test="id != null">
+            and t.id=#{id}
+        </if>
+        <if test="type != null and type==1">
+            and t.approval_code is not null
+        </if>
+        <if test="type != null and type==2">
+            and contract_status!=1
+        </if>
+        <if test="corporateId != null">
+            AND t.corporate_id=#{corporateId}
+        </if>
+        <if test="contractStatus != null">
+            AND t.contract_status= #{contractStatus}
+        </if>
+        <if test="approvalStatusCode != null and approvalStatusCode !=''">
+            AND t.approval_status_code= #{approvalStatusCode}
+        </if>
+        <if test="platformName != null and platformName !=''">
+            AND t.platform_name= #{platformName}
+        </if>
+        <if test="custId != null and custId!=''">
+            AND t.cust_id= #{custId}
+        </if>
+        <if test="companyPrincipal != null  and companyPrincipal!=''">
+            AND t.company_principal LIKE CONCAT('%',#{companyPrincipal},'%')
+        </if>
+        <if test="custPrincipal != null  and custPrincipal!=''">
+            AND t.cust_principal LIKE CONCAT('%',#{custPrincipal},'%')
+        </if>
+        <if test="applicantId != null and applicantId !=''">
+            AND t.applicant_id= #{applicantId}
+        </if>
+        ORDER BY t.id desc
+    </select>
+    <select id="findContractExpiration" resultType="com.semple.manager.base.bean.ContractApproval">
+        SELECT
+        *
+        FROM contract_approval
+        WHERE deleted=1 and contract_status=3  and DATE(end_time)=DATE(DATE_ADD(NOW(), INTERVAL 1 MONTH))
+        <if test="corporateId != null">
+            AND corporate_id= #{corporateId}
+        </if>
+
+    </select>
+    <select id="findByCustIds" resultType="com.semple.manager.base.vo.resp.QueryTotalRespVo">
+        SELECT
+            cust_id name, COUNT(1) total
+        FROM contract_approval
+        WHERE  deleted=1
+        <if test="custIds != null and custIds.size() > 0">
+            AND cust_id IN
+            <foreach collection="custIds" item="item" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by cust_id;
+    </select>
+    <select id="findBycompanyPrincipalAndCustPrincipal"
+            resultType="com.semple.manager.base.vo.resp.QueryContractApprovalRespVo">
+        SELECT
+        t.id,
+        t.reuse_id,
+        t.corporate_id,
+        t.platform_name,
+        t.cust_id,
+        t.contract_business,
+        t.contract_form,
+        t.company_principal,
+        t.cust_principal,
+        t.approval_code,
+        t.approval_status_code,
+        t.start_time,
+        t.end_time,
+        t.advance_status,
+        t.length_of_time,
+        t.file_num,
+        t.file_name,
+        t.original_files,
+        t.updated_files,
+        t.archived_files,
+        t.applicant_id,
+        t.contract_status,
+        t.applicant_time
+        FROM contract_approval t
+        WHERE t.deleted=1 and contract_status=3
+          <if test="corporateId != null">
+            AND t.corporate_id= #{corporateId}
+        </if>
+          <if test="companyPrincipal != null and companyPrincipal!=''">
+              AND t.company_principal=#{companyPrincipal}
+        </if>
+          <if test="custPrincipal != null and custPrincipal!=''">
+              and FIND_IN_SET(#{custPrincipal},REPLACE ( REPLACE ( TRIM( t.cust_principal ), '（', '(' ), '）', ')' )) > 0
+        </if>
+        ORDER BY t.id desc;
+    </select>
+    <select id="findCustPrincipalList" resultType="java.lang.String">
+        SELECT
+         cust_principal
+        FROM contract_approval
+        WHERE deleted=1
+        <if test="corporateId != null">
+            AND corporate_id= #{corporateId}
+        </if>
+        <if test="type != null and type==1">
+            and approval_code is not null
+        </if>
+        <if test="type != null and type==2">
+            and contract_status!=1
+        </if>
+        GROUP BY cust_principal;
+    </select>
+    <select id="findCompanyPrincipal" resultType="java.lang.String">
+        SELECT
+         company_principal
+        FROM contract_approval
+        WHERE deleted=1
+        <if test="corporateId != null">
+            AND corporate_id= #{corporateId}
+        </if>
+        <if test="type != null and type==1">
+            and approval_code is not null
+        </if>
+        <if test="type != null and type==2">
+            and contract_status!=1
+        </if>
+        GROUP BY company_principal;
+    </select>
+    <select id="getPlatformName" resultType="java.lang.String">
+        SELECT
+         platform_name
+        FROM contract_approval
+        WHERE deleted=1
+        <if test="corporateId != null">
+            AND corporate_id= #{corporateId}
+        </if>
+        <if test="type != null and type==1">
+            and approval_code is not null
+        </if>
+        <if test="type != null and type==2">
+            and contract_status!=1
+        </if>
+        GROUP BY platform_name;
+    </select>
+    <select id="findByCustIdPage" resultType="com.semple.manager.base.vo.resp.QueryContractApprovalRespVo">
+        SELECT
+        t.id,
+        t.reuse_id,
+        t.corporate_id,
+        t.platform_name,
+        t.cust_id,
+        ci.cust_name,
+        t.contract_business,
+        t.contract_form,
+        t.company_principal,
+        t.cust_principal,
+        t.approval_code,
+        t.approval_status_code,
+        sdi.dict_item_name     approvalStatusDesc,
+        t.start_time,
+        t.end_time,
+        t.advance_status,
+        t.length_of_time,
+        t.file_num,
+        t.file_name,
+        t.original_files,
+        t.updated_files,
+        t.archived_files,
+        t.applicant_id,
+        t.contract_status,
+        su.user_name applicantName,
+        respons.user_name responsName,
+        responsDept.dept_name deptName,
+        t.applicant_time
+        FROM contract_approval t
+        LEFT JOIN sys_dict_item sdi ON sdi.dict_item_value = t.approval_status_code AND sdi.dict_type_code='APPROVAL_STATUS'
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN sys_user respons ON respons.id = ci.respons_id
+        LEFT JOIN sys_dept responsDept ON responsDept.id = respons.dept_id
+        LEFT JOIN sys_user su ON  su.id = t.applicant_id
+        WHERE t.deleted=1
+        <if test="corporateId != null">
+            AND t.corporate_id=#{corporateId}
+        </if>
+        <if test="custId != null and custId!=''">
+            AND t.cust_id= #{custId}
+        </if>
+        <if test="custPrincipal != null and custPrincipal!=''">
+            and t.cust_principal like CONCAT('%',#{custPrincipal},'%')
+        </if>
+        <if test="contractStatusList!=null and contractStatusList.size()>0">
+            And(
+          <foreach collection="contractStatusList" item="item"  separator=" OR ">
+              <choose>
+                  <when test="item == 1">
+                      (t.contract_status=#{item} and t.approval_status_code='PENDING_APPROVAL')
+                  </when>
+                  <otherwise>
+                      t.contract_status in
+                      <foreach collection="contractStatusList" item="subItem"  open="(" separator="," close=")">
+                          #{subItem}
+                      </foreach>
+                  </otherwise>
+              </choose>
+          </foreach>
+        )
+        </if>
+        ORDER BY t.id desc
+    </select>
+
+
+    <select id="getSubjectContractCount" resultType="com.semple.manager.base.vo.resp.ocean.ContractCountRespVo">
+        select count(1) as num,
+             c.cust_principal as companyName
+        from contract_approval as c
+        where c.corporate_id = #{corporateId}
+        <!-- 审批列表——审批中、已同意 -->
+          and ((c.approval_code is not null and c.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL')) or
+        <!-- 合同列表——待生效、生效中、即将到期 -->
+               (c.contract_status != 1 and c.contract_status in (2,3,4)))
+          and c.deleted = 1
+        group by  c.cust_principal
+    </select>
+    <select id="findPageByAdvSubConsume"
+            resultType="com.semple.manager.base.vo.resp.QueryContractApprovalRespVo">
+        SELECT
+        t.id,
+        t.reuse_id,
+        t.corporate_id,
+        t.platform_name,
+        t.cust_id,
+        ci.cust_name,
+        t.contract_business,
+        t.contract_form,
+        t.company_principal,
+        t.cust_principal,
+        t.approval_code,
+        t.approval_status_code,
+        sdi.dict_item_name     approvalStatusDesc,
+        t.start_time,
+        t.end_time,
+        t.advance_status,
+        t.length_of_time,
+        t.file_num,
+        t.file_name,
+        t.original_files,
+        t.updated_files,
+        t.archived_files,
+        t.applicant_id,
+        t.contract_status,
+        su.user_name applicantName,
+        respons.user_name responsName,
+        responsDept.dept_name deptName,
+        t.applicant_time
+        FROM contract_approval t
+        LEFT JOIN sys_dict_item sdi ON sdi.dict_item_value = t.approval_status_code AND sdi.dict_type_code='APPROVAL_STATUS'
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN sys_user respons ON respons.id = ci.respons_id
+        LEFT JOIN sys_dept responsDept ON responsDept.id = respons.dept_id
+        LEFT JOIN sys_user su ON  su.id = t.applicant_id
+        WHERE t.deleted=1
+        <!-- 审批列表——审批中、已同意 -->
+          and ((t.approval_code is not null and t.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL')) or
+        <!-- 合同列表——待生效、生效中、即将到期 -->
+        (t.contract_status != 1 and t.contract_status in (2,3,4)))
+        <if test="corporateId != null">
+            AND t.corporate_id=#{corporateId}
+        </if>
+        <if test="custPrincipal != null  and custPrincipal!=''">
+            and FIND_IN_SET(#{custPrincipal},REPLACE ( REPLACE ( TRIM( t.cust_principal ), '（', '(' ), '）', ')' )) > 0
+        </if>
+        ORDER BY t.id desc
+    </select>
+</mapper>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.data.mapper.AdvAcctMonitorMapper">
+
+
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO adv_acct_monitor (
+        adv_id,
+        platform,
+        add_Time,
+        advertiser_subject,
+        adv_channel,
+        adv_business,
+        adv_medium,
+        adv_support,
+        acct_type,
+        agent_type,
+        add_type
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.advId},
+            #{data.platform},
+            #{data.addTime},
+            #{data.advertiserSubject},
+            #{data.advChannel},
+            #{data.advBusiness},
+            #{data.advMedium},
+            #{data.advSupport},
+            #{data.acctType},
+            #{data.agentType},
+            #{data.addType}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="queryList" parameterType="com.semple.manager.data.vo.req.QueryMonitorAcctListReqVo" resultType="com.semple.manager.data.bean.AdvAcctMonitor">
+        select
+             t.id,
+             t.adv_id as advId,
+             t.add_Time as addTime,
+             t.advertiser_subject as advertiserSubject,
+             t.adv_channel as advChannel,
+             t.adv_business as advBusiness,
+             t.adv_medium as advMedium,
+             t.adv_support as advSupport,
+             (case when t.acct_type = 'qianchuan' then '千川' when t.acct_type = 'benditui' then '本地推' when 'jg'  then '聚光' else t.acct_type end ) as acctType,
+             t.agent_type as agentType
+        from adv_acct_monitor t
+        where t.agent_type = #{queryAcctListReqVo.agentType} and t.platform = #{queryAcctListReqVo.platform}
+        <if test="queryAcctListReqVo.acctList != null and queryAcctListReqVo.acctList.size()>0">
+            and t.adv_id in
+            <foreach item="acct" collection="queryAcctListReqVo.acctList" separator="," open="(" close=")">
+                #{acct}
+            </foreach>
+        </if>
+        order by t.add_Time desc,t.id desc
+    </select>
+
+
+    <select id="queryAll"  resultType="com.semple.manager.data.bean.AdvAcctMonitor">
+        select
+            t.id,
+             t.adv_id as advId,
+             t.acct_type as acctType,
+             t.add_Time as addTime,
+             t.advertiser_subject as advertiserSubject,
+             t.adv_channel as advChannel,
+             t.adv_business as advBusiness,
+             t.adv_medium as advMedium,
+             t.adv_support as advSupport,
+             t.platform as platform,
+             t.agent_type as agentType
+        from adv_acct_monitor t
+        where
+            t.agent_type = #{agentType} and t.platform = #{platform} and t.add_type = '1'
+    </select>
+
+
+    <delete id="deleteById" parameterType="Long">
+        delete from  adv_acct_monitor t where t.id = #{id}
+    </delete>
+
+
+    <delete id="deleteByIds" parameterType="String">
+        delete from adv_acct_monitor t where t.id in
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

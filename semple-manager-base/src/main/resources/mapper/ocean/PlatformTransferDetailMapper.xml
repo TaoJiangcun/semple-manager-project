@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.PlatformTransferDetailMapper">
+
+
+    <insert id="insertList">
+        INSERT INTO platform_transfer_detail (
+        id,
+        platform_tran_id,
+        tran_out_id,
+        reserve_fund_id,
+        pre_return_amount,
+        post_return_amount,
+        return_point,
+        return_point_type,
+        creater,
+        updater,
+        status
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.id},
+            #{data.platformTranId},
+            #{data.tranOutId},
+            #{data.reserveFundId},
+            #{data.preReturnAmount},
+            #{data.postReturnAmount},
+            #{data.returnPoint},
+            #{data.returnPointType},
+            #{data.creater},
+            #{data.updater},
+            #{data.status}
+            )
+        </foreach>
+    </insert>
+
+
+
+
+    <select id="selectCount" resultType="Integer">
+        select count(1)
+        from platform_transfer_detail
+        where create_time >= #{startDate} and create_time &lt;= #{endDate} and status = '1'
+    </select>
+
+    <select id="sendData" resultType="com.semple.manager.base.bean.ocean.TransactionDetail">
+        select post_return_amount as AmountAfterRebate, pre_return_amount as AmountBeforeRebate,
+               id as Id, return_point as Rebate, return_point_type as RebateType,
+               reserve_fund_id as ReserveAccountId, platform_tran_id as TransactionID
+        from platform_transfer_detail
+        where create_time >= #{startDate} and create_time &lt;= #{endDate} and status = '1'
+        order by id limit #{first}, #{row}
+    </select>
+
+    <insert id="add" parameterType="com.semple.manager.base.bean.ocean.PlatformTransferDetaillBean" useGeneratedKeys="true"
+            keyProperty="id">
+        insert into platform_transfer_detail
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                id,
+            </if>
+            <if test="platformTranId != null">
+                platform_tran_id,
+            </if>
+            <if test="tranOutId != null">
+                tran_out_id,
+            </if>
+            <if test="reserveFundId != null">
+                reserve_fund_id,
+            </if>
+            <if test="preReturnAmount != null">
+                pre_return_amount,
+            </if>
+            <if test="postReturnAmount != null">
+                post_return_amount,
+            </if>
+            <if test="returnPoint != null">
+                return_point,
+            </if>
+            <if test="returnPointType != null">
+                return_point_type,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test=" id != null">
+                #{id,jdbcType=VARCHAR},
+            </if>
+            <if test="platformTranId != null">
+                #{platformTranId,jdbcType=VARCHAR},
+            </if>
+            <if test="tranOutId != null">
+                #{tranOutId,jdbcType=VARCHAR},
+            </if>
+            <if test="reserveFundId != null">
+                #{reserveFundId,jdbcType=VARCHAR},
+            </if>
+            <if test="preReturnAmount != null">
+                #{preReturnAmount,jdbcType=DECIMAL},
+            </if>
+            <if test="postReturnAmount != null">
+                #{preReturnAmount,jdbcType=DECIMAL},
+            </if>
+            <if test="returnPoint != null">
+                #{returnPoint,jdbcType=DECIMAL},
+            </if>
+            <if test="returnPointType != null">
+                #{returnPointType,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </insert>
+
+
+    <insert id="batchInsert" parameterType="java.util.List" useGeneratedKeys="true"  keyProperty="id">
+        INSERT INTO platform_transfer_detail (
+                id,
+                platform_tran_id,
+                tran_out_id,
+                reserve_fund_id,
+                pre_return_amount,
+                post_return_amount,
+                return_point,
+                return_point_type,
+                status
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+                #{data.id},
+                #{data.platformTranId},
+                #{data.tranOutId},
+                #{data.reserveFundId},
+                #{data.preReturnAmount},
+                #{data.postReturnAmount},
+                #{data.returnPoint},
+                #{data.returnPointType},
+                #{data.status}
+            )
+        </foreach>
+    </insert>
+</mapper>

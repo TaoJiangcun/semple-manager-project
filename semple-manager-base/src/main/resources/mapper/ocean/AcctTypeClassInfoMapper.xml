@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AcctTypeClassInfoMapper">
+
+
+    <select id="queryByAcctTypeId" resultType="com.semple.manager.base.bean.ocean.AcctTypeClassInfo" parameterType="java.lang.Long">
+               select t.id,
+                      t.acct_type_class_name as acctTypeClassName,
+                      t.platform_id as platformId
+               from acct_type_class_info as t inner join  acct_type_info as a  on (t.id = a.acct_class_type_id)
+               where  a.deleted = 1 and a. id = #{id}
+    </select>
+
+    <select id="queryIdByPlatformId" resultType="com.semple.manager.base.bean.ocean.AcctTypeClassInfo">
+        SELECT * FROM acct_type_class_info WHERE platform_id = #{platformId} AND deleted = 1
+    </select>
+</mapper>

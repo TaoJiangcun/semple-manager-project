@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.hotmaterialderive.mapper.SysUserMapper">
+
+    <sql id="selectLeft">
+        t.id,
+        t.user_name,
+        t.email,
+        t.mobile,
+        t.gender genderCode,
+        gender.dict_item_name genderName,
+        t.avatar,
+        t.corporate_id,
+        corporate.corporate_name corporateName,
+        t.dept_id,
+        sys_dept.dept_name deptName,
+        t.status statusCode,
+        employedStatus.dict_item_name statusName,
+        t.create_by createBy,
+        t.create_time createTime,
+        t.update_by updateBy,
+        t.update_time updateTime
+    </sql>
+
+    <select id="queryByDeptId"  resultType="com.semple.manager.hotmaterialderive.bean.SysUser" parameterType="java.lang.String">
+        SELECT u.`id`
+        FROM `sys_user` AS u
+        <where>
+            u.`deleted` = 1
+            <choose>
+                <when test="deptId != null">
+                   and u.`dept_id` = #{deptId}
+                </when>
+                <otherwise>
+                    and  u.`dept_id` is null
+                </otherwise>
+            </choose>
+        </where>
+    </select>
+
+    <select id="queryByDeptIds" resultType="String" parameterType="java.util.List">
+        SELECT  distinct u.`id`,
+        u.`user_name` as userName,
+        u.`mobile` as mobile
+        FROM `sys_user` AS u
+        <where>
+          u.`deleted` = 1
+            <if test="deptIds != null">
+                AND u.`dept_id` IN
+                <foreach collection="deptIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </select>
+</mapper>

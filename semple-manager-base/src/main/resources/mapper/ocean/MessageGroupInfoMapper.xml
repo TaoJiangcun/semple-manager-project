@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.MessageGroupInfoMapper">
+
+    <select id="findAll" resultType="com.semple.manager.base.vo.resp.QueryMessageGroupInfoRespVo">
+        select
+            t.id, t.message_type_id, message_type.message_type_name, t.group_id, t.extend_data
+        from message_group_info t
+            left join message_type on t.message_type_id=message_type.id
+        where t.deleted=1 and t.corporate_id=#{corporateId}
+        <if test="id != null and id != ''">
+            and t.id = #{id}
+        </if>
+        <if test="messageTypeId != null and messageTypeId !=''">
+            and t.message_type_id=#{messageTypeId}
+        </if>
+    </select>
+
+
+    <select id="getByMsgType" resultType="com.semple.manager.base.vo.resp.MessageGroupInfoRespVo">
+       select
+        g.id,
+        g.group_id,
+        g.group_name,
+        g.extend_data
+      from `message_group_info` as g
+          left join `message_type` t on (g.`message_type_id` = t.`id`)
+      where  g.`deleted` = 1
+        and g.corporate_id = #{corporateId}
+        and t.`message_type_name` = #{messageTypeName}
+      order by g.create_time desc
+    </select>
+
+</mapper>

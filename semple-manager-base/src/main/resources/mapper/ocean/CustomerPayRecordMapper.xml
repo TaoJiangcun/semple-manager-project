@@ -1,0 +1,1076 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustomerPayRecordMapper">
+
+    <sql id="queryPage">
+        FROM customer_pay_record AS r
+        INNER JOIN recipient_info AS ri ON (r.`collect_acct_name` = ri.`receipt_name` AND r.`collect_acct_no` = ri.`bank_card_num`)
+        left join `customer_info` as c  on (r.`cust_id` = c.`id`)
+        <where>
+            r.deleted = 1 and ri.`deleted` = 1
+            and ((r.claim_status = '1' and c.corporate_id = #{queryCustPayRecordListReqVo.corporateId}) or r.claim_status = '2')
+            <if test="queryCustPayRecordListReqVo.custId != null and queryCustPayRecordListReqVo.custId != ''">
+                and r.cust_id = #{queryCustPayRecordListReqVo.custId}
+            </if>
+            <if test="queryCustPayRecordListReqVo.approvalStatus != null and queryCustPayRecordListReqVo.approvalStatus != '' and queryCustPayRecordListReqVo.approvalStatus != '3'">
+                and r.`approval_status` = #{queryCustPayRecordListReqVo.approvalStatus}
+            </if>
+            <if test="queryCustPayRecordListReqVo.id != null and queryCustPayRecordListReqVo.id != ''">
+                and r.`id` = #{queryCustPayRecordListReqVo.id}
+            </if>
+            <if test="queryCustPayRecordListReqVo.corporateId != null">
+                AND ri.corporate_id = #{queryCustPayRecordListReqVo.corporateId}
+            </if>
+            <if test="queryCustPayRecordListReqVo.payAcctNo != null and queryCustPayRecordListReqVo.payAcctNo != ''">
+                AND r.pay_acct_no = #{queryCustPayRecordListReqVo.payAcctNo}
+            </if>
+            <if test="queryCustPayRecordListReqVo.payAcctName != null">
+                AND r.pay_acct_name = #{queryCustPayRecordListReqVo.payAcctName}
+            </if>
+            <if test="queryCustPayRecordListReqVo.collectAcctNo != null">
+                AND r.collect_acct_no = #{queryCustPayRecordListReqVo.collectAcctNo}
+            </if>
+            <if test="queryCustPayRecordListReqVo.collectAcctName != null">
+                AND r.collect_acct_name = #{queryCustPayRecordListReqVo.collectAcctName}
+            </if>
+            <if test="queryCustPayRecordListReqVo.payAmount != null">
+                AND r.pay_amount = #{queryCustPayRecordListReqVo.payAmount}
+            </if>
+            <if test="queryCustPayRecordListReqVo.startTime != null and queryCustPayRecordListReqVo.startTime != '' ">
+                AND DATE_FORMAT(r.`received_time`,'%Y-%m-%d') &gt;= #{queryCustPayRecordListReqVo.startTime}
+            </if>
+            <if test="queryCustPayRecordListReqVo.endTime != null and  queryCustPayRecordListReqVo.endTime != ''">
+                AND DATE_FORMAT(r.`received_time`,'%Y-%m-%d') &lt;=  #{queryCustPayRecordListReqVo.endTime}
+            </if>
+            <if test="queryCustPayRecordListReqVo.claimStatus != null and  queryCustPayRecordListReqVo.claimStatus != ''">
+                AND r.`claim_status` = #{queryCustPayRecordListReqVo.claimStatus}
+            </if>
+            <if test="queryCustPayRecordListReqVo.responsId != null and  queryCustPayRecordListReqVo.responsId != ''">
+                AND `c`.`respons_id` = #{queryCustPayRecordListReqVo.responsId}
+            </if>
+        </where>
+    </sql>
+
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryCustPayRecordListRespVo" parameterType="com.semple.manager.base.vo.req.QueryCustPayRecordListReqVo">
+        SELECT
+        r.id,
+        r.cust_id custId,
+        r.pay_acct_name AS payAcctName,
+        r.`pay_acct_no` AS payAcctNo,
+        r.`collect_acct_name` AS collectAcctName,
+        r.`collect_acct_no` AS collectAcctNo,
+        r.`pay_amount` AS payAmount,
+        DATE_FORMAT( r.`received_time`, '%Y-%m-%d %H:%i:%S' ) AS receivedTime,
+        ( CASE r.`approval_status` WHEN '1' THEN '待审核' WHEN '2' THEN '已审核' ELSE '' END ) AS approvalStatus,
+        ( CASE r.`claim_status` WHEN '1' THEN '已认领' WHEN '2' THEN '未认领' ELSE '' END ) AS claimStatus,
+        r.`claim_time` AS claimTime,
+        r.`pay_screenshot` AS payScreenshot,
+        ( CASE r.`record_type` WHEN '1' THEN '手动补录' WHEN '2' THEN '邮件推送' ELSE '' END ) AS recordType
+        <include refid="queryPage"/>
+        order by r.`received_time` desc
+    </select>
+
+
+    <select id="queryTotalAmount" parameterType="com.semple.manager.base.vo.req.QueryCustPayRecordListReqVo" resultType="java.math.BigDecimal">
+        select
+        sum(r.pay_amount)
+        <include refid="queryPage"/>
+    </select>
+
+
+    <select id="queryByStatus" resultType="com.semple.manager.base.bean.vo.CustPayRecordVo" parameterType="com.semple.manager.base.vo.req.ExportPayRecordDataReqVo">
+        select
+        f.cust_name AS custName,
+        f.user_name AS responsName,
+        f.dept_name as deptName,
+        r.pay_acct_name as payAcctName,
+        r.`pay_acct_no` as payAcctNo,
+        r.`collect_acct_name` as collectAcctName,
+        r.`collect_acct_no` as collectAcctNo,
+        r.`pay_amount` as payAmount,
+        DATE_FORMAT(r.`received_time`,'%Y-%m-%d %H:%i:%S') as  receivedTime,
+        (case r.`approval_status` when '1' then '待审核' when '2' then '已审核' else '' end) as approvalStatus,
+        (case r.`claim_status` when '1' then '已认领' when '2' then '未认领' else '' end) as claimStatus,
+        r.`claim_time` as claimTime,
+        r.`pay_screenshot` as payScreenshot,
+        (case r.`record_type` when  '1' then '手动补录'  when '2' then '邮件推送' else '' end) as recordType
+        from  customer_pay_record as r inner join recipient_info as ri on (r.`collect_acct_name` = ri.`receipt_name` and r.`collect_acct_no` = ri.`bank_card_num`)
+        left join  (SELECT c.cust_name,c.id ,u.user_name,u.dept_name,c.respons_id, u.dept_id  FROM  `customer_info` AS c  LEFT JOIN  (SELECT usr.id,usr.user_name,usr.dept_id,dept.dept_name FROM `sys_user` AS usr LEFT JOIN  sys_dept AS dept ON (usr.dept_id = dept.id)) AS u ON (c.respons_id = u.id))  AS f  ON (r.`cust_id` = f.`id`)
+        <where>
+            r.deleted = 1 and ri.`deleted` = 1
+            <if test="approveStatus != null and approveStatus != '' and approveStatus != '3'">
+                and r.`approval_status` = #{approveStatus}
+            </if>
+            <if test="corporateId != null">
+                AND ri.corporate_id = #{corporateId}
+            </if>
+            <if test="payAcctNo != null">
+                AND r.pay_acct_no = #{payAcctNo}
+            </if>
+            <if test="payAcctName != null">
+                AND r.pay_acct_name = #{payAcctName}
+            </if>
+            <if test="collectAcctNo != null">
+                AND r.collect_acct_no = #{collectAcctNo}
+            </if>
+            <if test="collectAcctName != null">
+                AND r.collect_acct_name = #{collectAcctName}
+            </if>
+            <if test="amount != null">
+                AND r.pay_amount = #{amount}
+            </if>
+            <if test="startTime != null and startTime != '' ">
+                AND  DATE_FORMAT(r.`received_time`,'%Y-%m-%d') &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and  endTime != ''">
+                AND  DATE_FORMAT(r.`received_time`,'%Y-%m-%d') &lt;= #{endTime}
+            </if>
+            <if test="claimStatus != null and  claimStatus != ''">
+                AND  r.`claim_status` = #{claimStatus}
+            </if>
+            <if test="responsId != null and  responsId != ''">
+                AND  f.`respons_id` = #{responsId}
+            </if>
+        </where>
+        order  by r.`received_time` desc
+    </select>
+
+
+
+    <update id="updateApproveStatus" parameterType="java.lang.String">
+        update `customer_pay_record` set approval_status = '2'  where id = #{id,jdbcType=BIGINT} and  deleted = 1
+    </update>
+
+
+
+
+    <select id="queryPayRecord" parameterType="java.util.Map" resultType="com.semple.manager.base.bean.ocean.CustomerPayRecord">
+        select
+        p.id,
+        p.cust_id as custId,
+        p.pay_acct_name as payAcctName,
+        p.pay_acct_no as payAcctNo,
+        p.collect_acct_name as collectAcctName,
+        p.collect_acct_no as collectAcctNo,
+        p.pay_amount as payAmount,
+        (select c.user_name from `sys_user` as c where c.id =  p.`create_by`) as createBy,
+        p.create_time
+        from `customer_pay_record` as p
+        <where>
+            p.deleted = 1
+            <if test="payAcctNo != null and payAcctNo != ''">
+                and p.pay_acct_no = #{payAcctNo,jdbcType=VARCHAR}
+            </if>
+            <if test="payAcctName != null and payAcctName != ''">
+                and p.pay_acct_name = #{payAcctName,jdbcType=VARCHAR}
+            </if>
+            <if test="collectAcctName != null and collectAcctName != ''">
+                and p.collect_acct_name = #{collectAcctName,jdbcType=VARCHAR}
+            </if>
+            <if test="collectAcctNo != null and collectAcctNo != ''">
+                and p.collect_acct_no = #{collectAcctNo,jdbcType=VARCHAR}
+            </if>
+            <if test="payAmount != null ">
+                and p.pay_amount = #{payAmount,jdbcType=DECIMAL}
+            </if>
+            <if test="receivedTime != null and receivedTime != '' ">
+                and date_format(p.received_time,'%Y-%m-%d %H:%i:%S') = #{receivedTime,jdbcType=VARCHAR}
+            </if>
+            <if test="recordType != null and  recordType != '' ">
+                and p.record_type = #{recordType,jdbcType=VARCHAR}
+            </if>
+            <if test="serialNum != null and  serialNum != '' ">
+                and p.serial_num = #{serialNum,jdbcType=VARCHAR}
+            </if>
+            <if test="balance != null ">
+                and p.collect_bank_balance = #{balance,jdbcType=DECIMAL}
+            </if>
+        </where>
+    </select>
+
+
+
+    <select id="queryClaimList" resultType="com.semple.manager.base.vo.resp.QueryClaimListRespVo" parameterType="com.semple.manager.base.vo.req.QueryClaimListReqVo">
+        SELECT
+        r.id,
+        r.cust_id AS custId,
+        c.cust_name AS custName,
+        c.respons_id as responsId,
+        r.claim_by as claimBy,
+        r.reserve_fund_id AS reserveFundId,
+        if(ra.deleted = 1,ra.`NAME`,concat(ra.`NAME`,'（已删除）')) AS reserveFundName,
+        ra.business_type AS bussinessType,
+        r.pay_acct_name AS payAcctName,
+        r.`pay_acct_no` AS payAcctNo,
+        r.`collect_acct_name` AS collectAcctName,
+        r.`collect_acct_no` AS collectAcctNo,
+        r.`pay_amount` AS payAmount,
+        DATE_FORMAT( r.`received_time`, '%Y-%m-%d %H:%i' ) AS receivedTime,
+        r.`claim_time` AS claimTime,
+        r.`pay_screenshot` AS payScreenshot
+        FROM
+        customer_pay_record AS r
+        INNER JOIN recipient_info AS ri ON ( r.`collect_acct_name` = ri.`receipt_name` AND r.`collect_acct_no` = ri.`bank_card_num` )
+        left join `customer_info` AS c on r.`cust_id` = c.`id`
+        left join `customer_reserve_acct` as ra on ra.id = r.reserve_fund_id
+        <where>
+            r.deleted = 1 and ri.`deleted` = 1
+            and (r.`claim_status` = '1' and c.corporate_id = #{queryClaimListReqVo.corporateId})
+            <if test="queryClaimListReqVo.custId !=null and queryClaimListReqVo.custId != ''">
+                and  r.cust_id = #{queryClaimListReqVo.custId}
+            </if>
+            <if test="queryClaimListReqVo.payAcctNo != null and queryClaimListReqVo.payAcctNo != '' ">
+                and  r.pay_acct_no = #{queryClaimListReqVo.payAcctNo}
+            </if>
+            <if test="queryClaimListReqVo.id != null">
+                AND r.id = #{queryClaimListReqVo.id}
+            </if>
+            <if test="queryClaimListReqVo.collectAcctNo != null and queryClaimListReqVo.collectAcctNo != '' ">
+                and  r.collect_acct_no = #{queryClaimListReqVo.collectAcctNo}
+            </if>
+            <if test="queryClaimListReqVo.corporateId != null">
+                AND ri.corporate_id = #{queryClaimListReqVo.corporateId}
+            </if>
+        </where>
+        order by r.claim_time desc
+    </select>
+
+
+    <select id="getPayRecord" parameterType="com.semple.manager.base.vo.req.GetPayRecordReqVo" resultType="com.semple.manager.base.vo.resp.GetPayRecordRespVo">
+        select
+        p.id as id,
+        p.`pay_acct_name` as payAcctName,
+        p.`pay_acct_no` as payAcctNo,
+        p.`collect_acct_name` as collectAcctName,
+        p.`collect_acct_no` as collectAcctNo,
+        p.`pay_amount` as payAmount,
+        p.`claim_status` as claimStatus,
+        p.`received_time` as receivedTime
+        from `customer_pay_record` as p
+        where p.`pay_acct_name` = #{getPayRecordReqVo.payAcctName}
+        and p.`pay_acct_no` =  #{getPayRecordReqVo.payAcctNo}
+        and p.`collect_acct_name` = #{getPayRecordReqVo.collectAcctName}
+        and p.`collect_acct_no` = #{getPayRecordReqVo.collectAcctNo}
+        and p.`pay_amount` = #{getPayRecordReqVo.payAmount}
+        and date_format(p.received_time,'%Y-%m-%d') = #{getPayRecordReqVo.time,jdbcType=VARCHAR}
+        and p.`deleted` = 1
+        and p.claim_status = '2'
+    </select>
+
+
+    <select id="getStatusSum"  resultType="Long" parameterType="com.semple.manager.base.vo.req.GetPayRecordStatuSumReqVo">
+        SELECT IFNULL(COUNT(*),0) FROM  `customer_pay_record` AS r
+        inner join recipient_info as ri on (r.`collect_acct_name` = ri.`receipt_name` and r.`collect_acct_no` = ri.`bank_card_num`)
+        left join  `customer_info` as c on (r.`cust_id` = c.`id`)
+        WHERE r.`deleted` = 1 and ri.`deleted` = 1
+        and ((r.claim_status = '1' and c.corporate_id = #{getPayRecordStatuSumReqVo.corporateId}) or r.claim_status = '2')
+        <if test="getPayRecordStatuSumReqVo.corporateId != null">
+            AND ri.corporate_id = #{getPayRecordStatuSumReqVo.corporateId}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.custId != null and getPayRecordStatuSumReqVo.custId!=''">
+            AND r.cust_id = #{getPayRecordStatuSumReqVo.custId}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.payAcctNo != null">
+            AND r.pay_acct_no = #{getPayRecordStatuSumReqVo.payAcctNo}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.payAcctName != null">
+            AND r.pay_acct_name = #{getPayRecordStatuSumReqVo.payAcctName}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.collectAcctNo != null">
+            AND r.collect_acct_no = #{getPayRecordStatuSumReqVo.collectAcctNo}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.collectAcctName != null">
+            AND r.collect_acct_name = #{getPayRecordStatuSumReqVo.collectAcctName}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.amount != null">
+            AND r.pay_amount = #{getPayRecordStatuSumReqVo.amount}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.startTime != null and getPayRecordStatuSumReqVo.startTime != '' ">
+            AND  DATE_FORMAT(r.`received_time`,'%Y-%m-%d') &gt;= #{getPayRecordStatuSumReqVo.startTime}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.endTime != null and  getPayRecordStatuSumReqVo.endTime != ''">
+            AND  DATE_FORMAT(r.`received_time`,'%Y-%m-%d') &lt;= #{getPayRecordStatuSumReqVo.endTime}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.claimStatus != null and  getPayRecordStatuSumReqVo.claimStatus != ''">
+            AND  r.`claim_status` = #{getPayRecordStatuSumReqVo.claimStatus}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.responsId != null and  getPayRecordStatuSumReqVo.responsId != ''">
+            AND  c.`respons_id` = #{getPayRecordStatuSumReqVo.responsId}
+        </if>
+        <if test="getPayRecordStatuSumReqVo.approvalStatus !=null">
+            AND r.`approval_status` = #{getPayRecordStatuSumReqVo.approvalStatus}
+        </if>
+    </select>
+
+    <select id="queryMainPayment" resultType="com.semple.manager.base.bean.ocean.CustomerPayRecord">
+        SELECT cpr.id,
+        cpr.pay_amount
+        FROM customer_pay_record cpr
+        WHERE cpr.deleted = 1
+        <!-- 已认领 -->
+        AND cpr.claim_status = 1
+        AND cpr.cust_id = #{custId}
+        AND cpr.collect_acct_name = #{invoiceSubject}
+        <if test="invoiceTitles != null and invoiceTitles.size() > 0">
+            AND cpr.pay_acct_name IN
+            <foreach item="item" collection="invoiceTitles" separator="," open="(" close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="refundInvoiceTimeNode != null">
+            and cpr.received_time <![CDATA[>=]]> #{refundInvoiceTimeNode}
+        </if>
+    </select>
+
+    <select id="queryPayRefundAmount" resultType="com.semple.manager.base.vo.resp.QueryPayRefundAmountRespVo">
+        SELECT
+        cpr.id,
+        cpr.pay_amount payAmount,
+        IFNULL( sum( cprr.amount ), 0 ) refundAmount
+        FROM
+        customer_pay_record cpr
+        LEFT JOIN customer_pay_refund_relation cprr ON cpr.id = cprr.pay_record_id
+        AND cprr.deleted = 1
+        WHERE
+        cpr.deleted = 1
+        <!-- 已认领 -->
+        AND cpr.claim_status = 1
+        AND cpr.cust_id = #{custId}
+        AND cpr.collect_acct_name = #{invoiceSubject}
+        AND cpr.pay_acct_name = #{invoiceTitle}
+        <if test="refundInvoiceTimeNode != null">
+            and cpr.received_time <![CDATA[>=]]> #{refundInvoiceTimeNode}
+        </if>
+        GROUP BY
+        cpr.id
+        HAVING
+        payAmount > refundAmount
+        ORDER BY
+        cpr.received_time DESC
+    </select>
+
+
+    <select id="queryCustPayRecordList" resultType="com.semple.manager.base.vo.resp.InvoicePayRecordRespVo" parameterType="com.semple.manager.base.vo.req.QueryInvoicePayRecordReqVo">
+        select
+        p.id as id,
+        date_format(p.received_time,'%Y-%m-%d %H:%i:%s') as dateTime,
+        '打款' as  dataType,
+        p.pay_amount as amount,
+        p.pay_acct_name  as custEntityName,
+        p.pay_acct_no as custEntityNo,
+        p.collect_acct_name as compnayEntituyName,
+        p.collect_acct_no as companyEntityNo
+        from customer_pay_record as p
+        <where>
+            p.deleted = 1
+            and p.cust_id = #{queryInvoicePayRecordReqVo.custId}
+            and p.claim_status = '1'
+            <if test="queryInvoicePayRecordReqVo.queryType == 1">
+                and date_format(p.received_time,'%Y-%m-%d %H:%i:%s') <![CDATA[>=]]> #{queryInvoicePayRecordReqVo.startTime}
+                and date_format(p.received_time,'%Y-%m-%d %H:%i:%s') <![CDATA[<=]]> #{queryInvoicePayRecordReqVo.endTime}
+                and p.collect_acct_name =  #{queryInvoicePayRecordReqVo.invoiceSubject}
+                and p.pay_acct_name in
+                <foreach collection="queryInvoicePayRecordReqVo.invoiceTitles" index="index" item="invoiceTitle" open="(" separator="," close=")">
+                    #{invoiceTitle}
+                </foreach>
+            </if>
+            <if test="queryInvoicePayRecordReqVo.queryType == 2">
+                and p.id in
+                <foreach collection="queryInvoicePayRecordReqVo.payRecordIds" item="payRecordId" index="index" open="(" close=")" separator=",">
+                    #{payRecordId}
+                </foreach>
+            </if>
+            order by p.received_time desc,p.id desc
+        </where>
+    </select>
+
+
+    <update id="updatePayRecordCust">
+        update customer_pay_record set cust_id = NULL , reserve_fund_id = NULL, claim_by = NULL , claim_status = '2' , claim_time = NULL ,  update_time =now() , update_by = #{updateBy}  where id = #{recordId}
+    </update>
+
+
+    <select id="getSubjectPayAmount" resultType="com.semple.manager.base.bean.vo.GetInvoiceAmountVo">
+        SELECT
+        record.pay_acct_name companyName,
+        SUM(record.pay_amount) - COALESCE(SUM(refund.total_refund), 0) AS totalPayAmount,
+        COALESCE(SUM(invoice.total_invoice_amount), 0) AS totalInvoiceAmount,
+        COALESCE(SUM(red.total_red_amount), 0) AS totalRedAmount
+        FROM customer_pay_record record
+        INNER JOIN recipient_info AS ri ON ( record.`collect_acct_name` = ri.`receipt_name` AND record.`collect_acct_no` = ri.`bank_card_num` and ri.corporate_id = #{corporateId})
+        left join `customer_info` as c  on (record.`cust_id` = c.`id`)
+        LEFT JOIN (
+        SELECT
+        pay_record_id,
+        SUM(amount) AS total_refund
+        FROM customer_pay_refund_relation
+        GROUP BY pay_record_id
+        ) refund ON refund.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_invoice_amount
+        from customer_pay_invoice_relation as invoice
+        where deleted =1
+        GROUP BY pay_record_id
+        ) invoice on invoice.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_red_amount
+        from customer_pay_red_invoice_relation
+        where deleted =1
+        group by pay_record_id
+        ) red on red.pay_record_id = record.id
+        WHERE
+        record.deleted = 1
+        AND record.claim_status = '1'
+        and c.corporate_id = #{corporateId}
+        AND record.received_time <![CDATA[>=]]>
+        <choose>
+            <when test="startDate != null and startDate != ''">
+                CONCAT(#{startDate}, ' 00:00:00')
+            </when>
+            <otherwise>
+                DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </otherwise>
+        </choose>
+        AND record.received_time <![CDATA[<=]]>
+        <choose>
+            <when test="endDate != null and endDate != ''">
+                CONCAT(#{endDate}, ' 23:59:59')
+            </when>
+            <otherwise>
+                CURDATE()
+            </otherwise>
+        </choose>
+        AND EXISTS (
+        SELECT 1
+        FROM contract_approval c
+        WHERE
+        c.deleted = 1
+        AND
+        <foreach item="item" collection="companyNames" separator="or" open="(" close=")">
+            FIND_IN_SET(#{item},REPLACE ( REPLACE ( TRIM( c.cust_principal ), '（', '(' ), '）', ')' )) > 0
+        </foreach>
+        AND (
+        (c.contract_status = 1 AND c.approval_status_code = 'PENDING_APPROVAL')
+        OR c.contract_status IN (2, 3, 4)
+        )
+        AND  REPLACE(REPLACE(TRIM(c.company_principal), '（', '('), '）', ')')  = record.collect_acct_name
+        AND FIND_IN_SET(record.pay_acct_name , REPLACE ( REPLACE ( TRIM( c.cust_principal ), '（', '(' ), '）', ')' )) > 0
+        )
+        GROUP BY record.pay_acct_name
+    </select>
+
+
+    <select id="getSubPayAmount" resultType="com.semple.manager.base.bean.vo.GetInvoiceAmountVo">
+        SELECT
+        record.pay_acct_name companyName,
+        SUM(record.pay_amount) - COALESCE(SUM(refund.total_refund), 0) AS totalPayAmount,
+        COALESCE(SUM(invoice.total_invoice_amount), 0) AS totalInvoiceAmount,
+        COALESCE(SUM(red.total_red_amount), 0) AS totalRedAmount
+        FROM customer_pay_record record
+        INNER JOIN recipient_info AS ri ON ( record.`collect_acct_name` = ri.`receipt_name` AND record.`collect_acct_no` = ri.`bank_card_num` and ri.corporate_id = #{corporateId})
+        left join `customer_info` as c  on (record.`cust_id` = c.`id`)
+        LEFT JOIN (
+        SELECT
+        pay_record_id,
+        SUM(amount) AS total_refund
+        FROM customer_pay_refund_relation
+        where  deleted =1
+        GROUP BY pay_record_id
+        ) refund ON refund.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_invoice_amount
+        from customer_pay_invoice_relation as invoice
+        where deleted =1
+        GROUP BY pay_record_id
+        ) invoice on invoice.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_red_amount
+        from customer_pay_red_invoice_relation
+        where deleted =1
+        group by pay_record_id
+        ) red on red.pay_record_id = record.id
+        WHERE
+        record.deleted = 1
+        AND record.claim_status = '1'
+        And record.cust_id = #{custId}
+        and c.corporate_id = #{corporateId}
+        AND record.received_time <![CDATA[>=]]>
+        <choose>
+            <when test="startDate != null and startDate != ''">
+                CONCAT(#{startDate}, ' 00:00:00')
+            </when>
+            <otherwise>
+                DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </otherwise>
+        </choose>
+        AND record.received_time <![CDATA[<=]]>
+        <choose>
+            <when test="endDate != null and endDate != ''">
+                CONCAT(#{endDate}, ' 23:59:59')
+            </when>
+            <otherwise>
+                CURDATE()
+            </otherwise>
+        </choose>
+        and  REPLACE(REPLACE(TRIM(record.pay_acct_name), '（', '('), '）', ')') in
+        <foreach item="item" collection="companyNames" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+        GROUP BY record.pay_acct_name
+    </select>
+    <select id="getSubjectPayAmountByOtherContract" resultType="com.semple.manager.base.bean.vo.GetInvoiceAmountVo">
+        SELECT
+        c.advertiser_entity_name AS companyName,
+        SUM(record.pay_amount) - COALESCE(SUM(refund.total_refund), 0) AS totalPayAmount,
+        COALESCE(SUM(refund.total_refund), 0) AS totalRefundAmount,
+        COALESCE(SUM(invoice.total_invoice_amount), 0) AS totalInvoiceAmount,
+        COALESCE(SUM(red.total_red_amount), 0) AS totalRedAmount
+        FROM
+        customer_pay_record record
+        LEFT JOIN (SELECT pay_record_id, SUM(amount) AS total_refund FROM customer_pay_refund_relation GROUP BY pay_record_id) refund ON refund.pay_record_id = record.id
+        INNER JOIN contract_association_approval c ON (
+        c.deleted = 1
+        AND REPLACE(REPLACE(TRIM(c.advertiser_entity_name), '（', '('), '）', ')') IN
+        <foreach item="item" collection="companyNames" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+        AND c.approval_status_code IN ('PENDING_APPROVAL', 'APPROVED_APPROVAL')
+        AND REPLACE(REPLACE(TRIM(c.company_principal), '（', '('), '）', ')') = record.collect_acct_name
+        AND FIND_IN_SET(record.pay_acct_name, REPLACE(REPLACE(TRIM(c.associated_entity), '（', '('), '）', ')'))
+        )
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_invoice_amount
+        from customer_pay_invoice_relation as invoice
+        where deleted =1
+        GROUP BY pay_record_id
+        ) invoice on invoice.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_red_amount
+        from customer_pay_red_invoice_relation
+        where deleted =1
+        group by pay_record_id
+        ) red on red.pay_record_id = record.id
+        WHERE
+        record.claim_status = 1
+        AND record.received_time <![CDATA[>=]]>
+        <choose>
+            <when test="startDate != null and startDate != ''">
+                CONCAT(#{startDate}, ' 00:00:00')
+            </when>
+            <otherwise>
+                DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </otherwise>
+        </choose>
+        AND record.received_time <![CDATA[<=]]>
+        <choose>
+            <when test="endDate != null and endDate != ''">
+                CONCAT(#{endDate}, ' 23:59:59')
+            </when>
+            <otherwise>
+                CURDATE()
+            </otherwise>
+        </choose>
+        GROUP BY
+        c.advertiser_entity_name
+    </select>
+
+
+    <select id="getCustSubjectPayAmount" resultType="com.semple.manager.base.bean.vo.GetInvoiceAmountVo">
+        SELECT
+        record.pay_acct_name companyName,
+        SUM(record.pay_amount) - COALESCE(SUM(refund.total_refund), 0) AS totalPayAmount,
+        COALESCE(SUM(invoice.total_invoice_amount), 0) AS totalInvoiceAmount,
+        COALESCE(SUM(red.total_red_amount), 0) AS totalRedAmount
+        FROM customer_pay_record record
+        INNER JOIN recipient_info AS ri ON ( record.`collect_acct_name` = ri.`receipt_name` AND record.`collect_acct_no` = ri.`bank_card_num` and ri.corporate_id = #{corporateId})
+        left join `customer_info` as c  on (record.`cust_id` = c.`id`)
+        LEFT JOIN (
+        SELECT
+        pay_record_id,
+        SUM(amount) AS total_refund
+        FROM customer_pay_refund_relation
+        GROUP BY pay_record_id
+        ) refund ON refund.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_invoice_amount
+        from customer_pay_invoice_relation as invoice
+        where deleted =1
+        GROUP BY pay_record_id
+        ) invoice on invoice.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_red_amount
+        from customer_pay_red_invoice_relation
+        where deleted =1
+        group by pay_record_id
+        ) red on red.pay_record_id = record.id
+        WHERE
+        record.deleted = 1
+        AND record.claim_status = '1'
+        and c.corporate_id = #{corporateId}
+        AND record.cust_id = #{custId}
+        AND record.received_time <![CDATA[>=]]>
+        <choose>
+            <when test="startDate != null and startDate != ''">
+                CONCAT(#{startDate}, ' 00:00:00')
+            </when>
+            <otherwise>
+                DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </otherwise>
+        </choose>
+        AND record.received_time <![CDATA[<=]]>
+        <choose>
+            <when test="endDate != null and endDate != ''">
+                CONCAT(#{endDate}, ' 23:59:59')
+            </when>
+            <otherwise>
+                CURDATE()
+            </otherwise>
+        </choose>
+        GROUP BY record.pay_acct_name
+    </select>
+
+    <select id="getInvoiceAmount" resultType="com.semple.manager.base.bean.vo.GetInvoiceAmountVo">
+        select
+        record.pay_acct_name companyName,
+        COALESCE(SUM(refund.total_refund), 0) AS totalRefundAmount,
+        COALESCE(SUM(invoice.total_invoice_amount), 0) AS totalInvoiceAmount,
+        COALESCE(SUM(red.total_red_amount), 0) AS totalRedAmount
+        from  customer_pay_record as record
+        INNER JOIN recipient_info AS ri ON ( record.`collect_acct_name` = ri.`receipt_name` AND record.`collect_acct_no` = ri.`bank_card_num` )
+        left join `customer_info` as c  on (record.`cust_id` = c.`id`)
+        LEFT JOIN (
+        SELECT
+        pay_record_id,
+        SUM(amount) AS total_refund
+        FROM customer_pay_refund_relation
+        WHERE
+        deleted =1
+        GROUP BY pay_record_id
+        ) refund ON refund.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_invoice_amount
+        from customer_pay_invoice_relation as invoice
+        where deleted =1
+        GROUP BY pay_record_id
+        ) invoice on invoice.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_red_amount
+        from customer_pay_red_invoice_relation
+        where deleted =1
+        group by pay_record_id
+        ) red on red.pay_record_id = record.id
+        where
+        record.deleted = 1
+        and  record.claim_status =  '1'
+        and c.corporate_id = #{corporateId}
+        and ri.corporate_id = #{corporateId}
+        AND record.received_time <![CDATA[>=]]>
+        <choose>
+            <when test="startDate != null and startDate != ''">
+                CONCAT(#{startDate}, ' 00:00:00')
+            </when>
+            <otherwise>
+                DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </otherwise>
+        </choose>
+        AND record.received_time <![CDATA[<=]]>
+        <choose>
+            <when test="endDate != null and endDate != ''">
+                CONCAT(#{endDate}, ' 23:59:59')
+            </when>
+            <otherwise>
+                CURDATE()
+            </otherwise>
+        </choose>
+        AND EXISTS (
+        SELECT 1
+        FROM contract_approval c
+        WHERE
+        c.deleted = 1
+        AND
+        <foreach item="item" collection="companyNames" separator="or" open="(" close=")">
+            FIND_IN_SET(#{item},REPLACE ( REPLACE ( TRIM( c.cust_principal ), '（', '(' ), '）', ')' )) > 0
+        </foreach>
+        AND (
+        (c.contract_status = 1 AND c.approval_status_code = 'PENDING_APPROVAL')
+        OR c.contract_status IN (2, 3, 4)
+        )
+        AND  REPLACE(REPLACE(TRIM(c.company_principal), '（', '('), '）', ')')  = record.collect_acct_name
+        AND FIND_IN_SET(record.pay_acct_name, REPLACE(REPLACE(TRIM(c.cust_principal), '（', '('), '）', ')'))
+        )
+        GROUP BY record.pay_acct_name
+    </select>
+
+
+    <select id="getInvoiceAmountByOtherContract" resultType="com.semple.manager.base.bean.vo.GetInvoiceAmountVo">
+        select
+        record.pay_acct_name companyName,
+        COALESCE(SUM(refund.total_refund), 0) AS totalRefundAmount,
+        COALESCE(SUM(invoice.total_invoice_amount), 0) AS totalInvoiceAmount,
+        COALESCE(SUM(red.total_red_amount), 0) AS totalRedAmount
+        from  customer_pay_record as record
+        INNER JOIN recipient_info AS ri ON ( record.`collect_acct_name` = ri.`receipt_name` AND record.`collect_acct_no` = ri.`bank_card_num` )
+        left join `customer_info` as c  on (record.`cust_id` = c.`id`)
+        LEFT JOIN (
+        SELECT
+        pay_record_id,
+        SUM(amount) AS total_refund
+        FROM customer_pay_refund_relation
+        WHERE
+        deleted =1
+        GROUP BY pay_record_id
+        ) refund ON refund.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_invoice_amount
+        from customer_pay_invoice_relation as invoice
+        where deleted =1
+        GROUP BY pay_record_id
+        ) invoice on invoice.pay_record_id = record.id
+        left join (
+        select
+        pay_record_id,
+        sum(amount) as total_red_amount
+        from customer_pay_red_invoice_relation
+        where deleted =1
+        group by pay_record_id
+        ) red on red.pay_record_id = record.id
+        where
+        record.deleted = 1
+        and  record.claim_status =  '1'
+        and ri.corporate_id = #{corporateId}
+        and c.corporate_id = #{corporateId}
+        AND record.received_time <![CDATA[>=]]>
+        <choose>
+            <when test="startDate != null and startDate != ''">
+                CONCAT(#{startDate}, ' 00:00:00')
+            </when>
+            <otherwise>
+                DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </otherwise>
+        </choose>
+        AND record.received_time <![CDATA[<=]]>
+        <choose>
+            <when test="endDate != null and endDate != ''">
+                CONCAT(#{endDate}, ' 23:59:59')
+            </when>
+            <otherwise>
+                CURDATE()
+            </otherwise>
+        </choose>
+        AND  EXISTS (
+        SELECT 1
+        FROM contract_association_approval c
+        WHERE
+        c.deleted = 1
+        AND c.advertiser_entity_name in
+        <foreach item="item" collection="companyNames" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+        AND c.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL')
+        AND REPLACE(REPLACE(TRIM(c.company_principal), '（', '('), '）', ')') = record.collect_acct_name
+        AND FIND_IN_SET(record.pay_acct_name, REPLACE(REPLACE(TRIM(c.associated_entity), '（', '('), '）', ')'))
+        )
+        GROUP BY record.pay_acct_name
+    </select>
+    <select id="queryCustPaymentStats" resultType="com.semple.manager.base.vo.resp.QueryCustPaymentInvoiceStatsRespVo">
+        SELECT
+        base.cust_id,
+        base.totalPaymentAmount,
+        base.totalRefundAmount,
+        base.totalInvoiceAmount,
+        base.totalRedInvoiceAmount,
+        ci.cust_name,
+        ci.medium_id,
+        ci.business_id,
+        ci.respons_id
+        FROM (
+        SELECT
+        t.cust_id,
+        coalesce(SUM(t.pay_amount),0) AS totalPaymentAmount,
+        coalesce(SUM(cpfr.totalAmount),0) AS totalRefundAmount,
+        coalesce(SUM(cpir.totalAmount),0) AS totalInvoiceAmount,
+        coalesce(SUM(cprir.totalAmount),0) AS totalRedInvoiceAmount
+        From customer_pay_record t
+        LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_refund_relation where deleted=1 group by pay_record_id) cpfr ON cpfr.pay_record_id = t.id
+        LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_invoice_relation where deleted=1 group by pay_record_id) cpir ON cpir.pay_record_id = t.id
+        LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_red_invoice_relation where deleted=1 group by pay_record_id) cprir ON cprir.pay_record_id = t.id
+        WHERE t.deleted = 1
+        AND t.claim_status = 1
+        <if test="reqVo.startTime != null">
+            AND DATE(t.received_time) &gt;= DATE(#{reqVo.startTime})
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(t.received_time) &lt;= DATE(#{reqVo.endTime})
+        </if>
+        GROUP BY t.cust_id
+        HAVING totalPaymentAmount > 0
+        ) base inner JOIN customer_info ci ON ci.id= base.cust_id
+        where ci.deleted=1
+        <if test="reqVo.corporateId!=null">
+            AND ci.corporate_id = #{reqVo.corporateId}
+        </if>
+        <if test="reqVo.custId != null and reqVo.custId!=''">
+            AND base.cust_id = #{reqVo.custId}
+        </if>
+    </select>
+    <select id="queryPaymentInvoiceStatsDetail" resultType="com.semple.manager.base.vo.resp.QueryCustPaymentInvoiceStatsDetailRespVo">
+        SELECT
+        t.id,
+        ci.cust_name custName,
+        coalesce(t.pay_amount,0) paymentAmount,
+        coalesce(sum(cpfr.totalAmount),0) refundAmount,
+        coalesce(sum(cpir.totalAmount),0) invoiceAmount,
+        coalesce(sum(cprir.totalAmount),0) redInvoiceAmount,
+        t.pay_acct_name custEntityName,
+        t.pay_acct_no custEntityNo,
+        t.collect_acct_no companyEntityNo, t.collect_acct_name compnayEntituyName,
+        date_format(t.received_time,'%Y-%m-%d %H:%i:%s') as dateTime
+        FROM customer_pay_record t
+        Left Join customer_info ci ON ci.id= t.cust_id
+        LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_refund_relation where deleted=1 group by pay_record_id) cpfr ON cpfr.pay_record_id = t.id
+        LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_invoice_relation where deleted=1 group by pay_record_id) cpir ON cpir.pay_record_id = t.id
+        LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_red_invoice_relation where deleted=1 group by pay_record_id) cprir ON cprir.pay_record_id = t.id
+        where t.deleted=1
+        and t.claim_status= 1
+        <if test="reqVo.corporateId!=null">
+            AND ci.corporate_id = #{reqVo.corporateId}
+        </if>
+        <if test="reqVo.custId != null and reqVo.custId!=''">
+            AND t.cust_id = #{reqVo.custId}
+        </if>
+        <if test="reqVo.startTime != null">
+            AND DATE(t.received_time) &gt;= DATE(#{reqVo.startTime})
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(t.received_time) &lt;= DATE(#{reqVo.endTime})
+        </if>
+        group by t.id HAVING paymentAmount>0 order by t.id DESC
+    </select>
+    <select id="queryCustPaymentStatsByCustIds" resultType="com.semple.manager.base.vo.resp.QueryCustPaymentInvoiceStatsRespVo">
+
+        SELECT
+        t.id custId,
+        t.cust_name custName,
+        t.medium_id mediumId,
+        t.business_id businessId,
+        t.respons_id responsId,
+        coalesce(cpr.totalAmount,0) totalPaymentAmount,
+        coalesce(crca.totalAmount,0) totalRefundAmount,
+        coalesce(ia.totalAmount,0) totalInvoiceAmount,
+        coalesce(ria.totalAmount,0) totalRedInvoiceAmount
+        FROM customer_info t
+        LEFT JOIN (SELECT c.cust_id, coalesce(sum(c.pay_amount),0) totalAmount FROM customer_pay_record c INNER JOIN customer_info ci ON ci.id= c.cust_id
+        where c.deleted=1 and c.claim_status=1
+        <if test="reqVo.startTime != null">
+            AND DATE(c.received_time) &gt;= DATE(#{reqVo.startTime})
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(c.received_time) &lt;= DATE(#{reqVo.endTime})
+        </if>
+        group by c.cust_id) cpr ON cpr.cust_id =t.id
+        LEFT JOIN (SELECT i.cust_id,coalesce(sum(i.amount),0) totalAmount FROM invoice_approval i INNER JOIN customer_info ci ON i.cust_id = ci.id
+        where i.deleted=1 and i.approval_status_code in('PENDING_APPROVAL','APPROVED_APPROVAL')
+        <if test="reqVo.startTime != null">
+            AND DATE(i.create_time) &gt;= DATE(#{reqVo.startTime})
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(i.create_time) &lt;= DATE(#{reqVo.endTime})
+        </if>
+        group by i.cust_id) ia ON ia.cust_id=t.id
+        LEFT JOIN (SELECT r.cust_id, coalesce(sum(r.amount),0) totalAmount FROM red_invoice_approval r INNER JOIN customer_info ci ON r.cust_id = ci.id where r.deleted=1 and r.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL')
+        <if test="reqVo.startTime != null">
+            AND DATE(r.create_time) &gt;= DATE(#{reqVo.startTime})
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(r.create_time) &lt;= DATE(#{reqVo.endTime})
+        </if>
+        group by r.cust_id) ria ON ria.cust_id=t.id
+        LEFT JOIN (SELECT c.cust_id, coalesce(sum(c.amount),0) totalAmount FROM customer_refund_cash_approval c INNER JOIN customer_info ci ON c.cust_id = ci.id where c.deleted=1 and c.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL') and c.pay_business_type='BUSINESS_TO_BUSINESS'
+        <if test="reqVo.startTime != null">
+            AND DATE(c.create_time) &gt;= DATE(#{reqVo.startTime})
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(c.create_time) &lt;= DATE(#{reqVo.endTime})
+        </if>
+        group by c.cust_id) crca ON crca.cust_id=t.id
+        where t.deleted=1
+        <if test="reqVo.corporateId!=null">
+            AND t.corporate_id = #{reqVo.corporateId}
+        </if>
+        <if test="reqVo.custIds != null and reqVo.custIds.size()>0">
+            AND t.id in
+            <foreach item="item" collection="reqVo.custIds" separator="," open="(" close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="queryPaymentStats" resultType="com.semple.manager.base.vo.resp.QueryPaymentInvoiceStatsRespVo">
+        <choose>
+            <when test="type==1">
+                SELECT (
+                SELECT COALESCE(sum(c.pay_amount),0) FROM customer_pay_record c INNER JOIN customer_info ci ON ci.id= c.cust_id
+                where c.deleted=1 and c.claim_status=1
+                <if test="reqVo.corporateId!=null">
+                    and ci.corporate_id=#{reqVo.corporateId}
+                </if>
+                <if test="reqVo.custId != null and reqVo.custId!=''">
+                    and c.cust_id = #{reqVo.custId}
+                </if>
+                <if test="reqVo.custIds!= null and reqVo.custIds.size() > 0">
+                    and c.cust_id in
+                    <foreach item="item" collection="reqVo.custIds" separator="," open="(" close=")">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="reqVo.startTime != null">
+                    and DATE(c.received_time) &gt;= DATE(#{reqVo.startTime})
+                </if>
+                <if test="reqVo.endTime != null">
+                    and DATE(c.received_time) &lt;= DATE(#{reqVo.endTime})
+                </if>
+                ) totalPaymentAmount,
+                (
+                SELECT COALESCE(sum(c.amount),0) FROM customer_refund_cash_approval c INNER JOIN customer_info ci ON ci.id= c.cust_id
+                where c.deleted=1 and c.approval_status_code in('PENDING_APPROVAL','APPROVED_APPROVAL') and c.pay_business_type='BUSINESS_TO_BUSINESS'
+                <if test="reqVo.corporateId!=null">
+                    and ci.corporate_id=#{reqVo.corporateId}
+                </if>
+                <if test="reqVo.custIds!= null and reqVo.custIds.size() > 0">
+                    and c.cust_id in
+                    <foreach item="item" collection="reqVo.custIds" separator="," open="(" close=")">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="reqVo.startTime != null">
+                    and DATE(c.create_time) &gt;= DATE(#{reqVo.startTime})
+                </if>
+                <if test="reqVo.endTime != null">
+                    and DATE(c.create_time) &lt;= DATE(#{reqVo.endTime})
+                </if>
+                ) totalRefundAmount,
+                (
+                SELECT COALESCE(sum(i.amount),0) FROM invoice_approval i INNER JOIN customer_info ci ON ci.id= i.cust_id
+                where i.deleted=1 and i.approval_status_code in('PENDING_APPROVAL','APPROVED_APPROVAL')
+                <if test="reqVo.corporateId!=null">
+                    and ci.corporate_id=#{reqVo.corporateId}
+                </if>
+                <if test="reqVo.custId != null and reqVo.custId!=''">
+                    and i.cust_id = #{reqVo.custId}
+                </if>
+                <if test="reqVo.custIds!= null and reqVo.custIds.size() > 0">
+                    and i.cust_id in
+                    <foreach item="item" collection="reqVo.custIds" separator="," open="(" close=")">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="reqVo.startTime != null">
+                    and DATE(i.create_time) &gt;= DATE(#{reqVo.startTime})
+                </if>
+                <if test="reqVo.endTime != null">
+                    and DATE(i.create_time) &lt;= DATE(#{reqVo.endTime})
+                </if>
+                )totalInvoiceAmount,
+                (
+                SELECT COALESCE(sum(r.amount),0)FROM red_invoice_approval r INNER JOIN customer_info ci ON ci.id= r.cust_id
+                where r.deleted=1 and r.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL')
+                <if test="reqVo.corporateId!=null">
+                    and ci.corporate_id=#{reqVo.corporateId}
+                </if>
+                <if test="reqVo.custId != null and reqVo.custId!=''">
+                    and r.cust_id = #{reqVo.custId}
+                </if>
+                <if test="reqVo.custIds!= null and reqVo.custIds.size() > 0">
+                    and r.cust_id in
+                    <foreach item="item" collection="reqVo.custIds" separator="," open="(" close=")">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="reqVo.startTime != null">
+                    and DATE(r.create_time) &gt;= DATE(#{reqVo.startTime})
+                </if>
+                <if test="reqVo.endTime != null">
+                    and DATE(r.create_time) &lt;= DATE(#{reqVo.endTime})
+                </if>
+                ) totalRedInvoiceAmount;
+            </when>
+            <otherwise>
+                SELECT
+                COALESCE(SUM(t.pay_amount),0) AS totalPaymentAmount,
+                COALESCE(SUM(cpfr.totalAmount), 0) AS totalRefundAmount,
+                COALESCE(SUM(cpir.totalAmount), 0) AS totalInvoiceAmount,
+                COALESCE(SUM(cprir.totalAmount), 0) AS totalRedInvoiceAmount
+                FROM customer_pay_record t
+                INNER JOIN customer_info ci ON ci.id = t.cust_id
+                LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_refund_relation where deleted=1 group by pay_record_id) cpfr ON cpfr.pay_record_id = t.id
+                LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_invoice_relation where deleted=1 group by pay_record_id) cpir ON cpir.pay_record_id = t.id
+                LEFT JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_red_invoice_relation where deleted=1 group by pay_record_id) cprir ON cprir.pay_record_id = t.id
+                WHERE t.deleted = 1
+                AND t.claim_status = 1
+                <if test="reqVo.corporateId!=null">
+                    AND ci.corporate_id = #{reqVo.corporateId}
+                </if>
+                <if test="reqVo.custId != null and reqVo.custId!=''">
+                    AND t.cust_id = #{reqVo.custId}
+                </if>
+                <if test="reqVo.custIds!= null and reqVo.custIds.size() > 0">
+                    and t.cust_id in
+                    <foreach item="item" collection="reqVo.custIds" separator="," open="(" close=")">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="reqVo.startTime != null">
+                    AND DATE(t.received_time) &gt;= DATE(#{reqVo.startTime})
+                </if>
+                <if test="reqVo.endTime != null">
+                    AND DATE(t.received_time) &lt;= DATE(#{reqVo.endTime})
+                </if>
+            </otherwise>
+        </choose>
+
+    </select>
+    <select id="queryPaymentInvoiceStatsDetailSum" resultType="java.math.BigDecimal">
+        SELECT
+        coalesce(SUM(t.pay_amount),0)-coalesce(sum(cpfr.totalAmount),0) paymentAmount
+        FROM customer_pay_record t
+        inner Join customer_info ci ON ci.id= t.cust_id
+        Left JOIN (SELECT pay_record_id, sum(amount) totalAmount FROM customer_pay_refund_relation where deleted=1 group by pay_record_id) cpfr ON cpfr.pay_record_id = t.id
+        where t.deleted=1
+        and t.claim_status= 1
+        <if test="reqVo.corporateId!=null">
+            AND ci.corporate_id = #{reqVo.corporateId}
+        </if>
+        <if test="reqVo.custId != null and reqVo.custId!=''">
+            AND t.cust_id = #{reqVo.custId}
+        </if>
+        <if test="reqVo.startTime != null">
+            AND DATE(t.received_time) &gt;= DATE(#{reqVo.startTime})
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(t.received_time) &lt;= DATE(#{reqVo.endTime})
+        </if>
+    </select>
+</mapper>

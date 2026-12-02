@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustomerPayRedInvoiceRelationMapper">
+
+
+    <select id="queryByPayRecordIds" resultType="com.semple.manager.base.bean.ocean.CustomerPayRedInvoiceRelation">
+        select * from customer_pay_red_invoice_relation
+        where create_time <![CDATA[<=]]> #{refundTime}
+        and pay_record_id in
+        <foreach collection='payRecordIds' item='payRecordId' index='index' open='(' close=')' separator=','>
+            #{payRecordId}
+        </foreach>
+    </select>
+    <select id="queryInvoiceRedByPayRecordId" resultType="com.semple.manager.base.vo.resp.InvoicePayRecordRespVo">
+        SELECT
+            s1.id,
+            t.pay_record_id payRecordId,
+            '红字发票' as dataType,
+            t.amount as amount,
+            s1.invoice_title as compnayEntituyName,
+            '' as companyEntityNo,
+            s1.invoice_subject as custEntityName,
+            '' as custEntityNo,
+            null as applyType,
+            date_format(t.create_time,'%Y-%m-%d %H:%i:%s') as  dateTime,
+            s1.approval_code as approvalCode
+        FROM customer_pay_red_invoice_relation t LEFT JOIN red_invoice_approval s1 ON s1.id = t.red_invoice_id
+        where s1.deleted =1 and t.amount <![CDATA[ > ]]> 0
+        and t.pay_record_id in
+        <foreach collection="payRecordIds" item="payRecordId" index="index" open="(" close=")" separator=",">
+            #{payRecordId}
+        </foreach>
+        and t.deleted = 1
+        <if test="invoiceTime != null">
+            and t.create_time <![CDATA[<]]> #{invoiceTime}
+        </if>
+        <if test="approvalStatusCodes != null">
+            and s1.approval_status_code in
+                <foreach item="approvalStatusCode" collection="approvalStatusCodes" index="index" open="(" close=")" separator=",">
+                    #{approvalStatusCode}
+                </foreach>
+        </if>
+    </select>
+</mapper>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.RedYellowPenaltyMapper">
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryRedYellowPenaltyRespVo">
+        SELECT
+            ryp.id,
+            ryp.account_penalty_id,
+            ryp.cust_id,
+            ryp.card_type,
+            ryp.penalty_amount,
+            ryp.approval_status,
+            ryp.remark,
+            ryp.advertiser_id,
+            ryp.advertiser_name,
+            ci.cust_name,
+            cra.name customerReserveAcctName,
+            su.user_name responsName,
+            sd.dept_name deptName,
+            cu.user_name createName,
+            ryp.create_time
+        FROM red_yellow_penalty ryp
+        LEFT JOIN customer_info ci ON ci.id = ryp.cust_id
+        LEFT JOIN customer_reserve_acct cra ON cra.id = ryp.cust_reserve_acct_id
+        LEFT JOIN sys_user su ON su.id = ci.respons_id
+        LEFT JOIN sys_dept sd ON sd.id = su.dept_id
+        LEFT JOIN sys_user cu ON cu.id = ryp.create_by
+        <where>
+            ryp.deleted = 1
+            AND ci.corporate_id = #{corporateId}
+            <if test="query.approvalStatus != null">
+                AND ryp.approval_status = #{query.approvalStatus}
+            </if>
+            <if test="query.cardType != null">
+                AND ryp.card_type = #{query.cardType}
+            </if>
+            <if test="query.custId != null and query.custId != ''">
+                AND ryp.cust_id = #{query.custId}
+            </if>
+            <if test="query.advertiserName != null and query.advertiserName != ''">
+                AND (CAST(ryp.advertiser_id AS CHAR) = #{query.advertiserName}
+                    OR ryp.advertiser_name LIKE CONCAT('%', #{query.advertiserName}, '%'))
+            </if>
+            <if test="query.accountPenaltyId != null">
+                AND ryp.account_penalty_id = #{query.accountPenaltyId}
+            </if>
+        </where>
+        ORDER BY ryp.create_time DESC, ryp.id DESC
+    </select>
+
+    <select id="sumApprovedAmountByAccountPenaltyId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ryp.penalty_amount), 0)
+        FROM red_yellow_penalty ryp
+        WHERE ryp.account_penalty_id = #{accountPenaltyId}
+          AND ryp.approval_status = 3
+          AND ryp.deleted = 1
+    </select>
+
+</mapper>

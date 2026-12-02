@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AgentReserveAcctUpdateRecordMapper">
+
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.AgentReserveUpdateRecordRespVo" parameterType="java.util.Map">
+        select
+            r.id,
+            c.id agentId,
+            c.agent_name agentName,
+            r.reserve_fund_id  reserveFundId,
+            ra.`name` reserveFundName,
+            (case when r.opt_type =1 then '加款' when r.opt_type = 2 then '减款' else '加款' end) as optType,
+            r.amount,
+            r.reason,
+            user.user_name createBy,
+            DATE_FORMAT(r.create_time,'%Y-%m-%d %H:%i') createTime
+            from  agent_reserve_acct_update_record as r
+            left join agent_reserve_acct as ra on(r.reserve_fund_id = ra.id)
+            left join  `agent_info` as c on (r.`agent_id` =  c.`id`)
+            LEFT JOIN sys_user user ON user.id = r.create_by
+        <where>
+            r.deleted = 1
+            <if test="agentId != null">
+                and r.agent_id = #{agentId}
+            </if>
+            <if test="optType != null">
+                and r.opt_type =  #{optType}
+            </if>
+            <if test="corporateId != null">
+                AND c.`corporate_id` = #{corporateId}
+            </if>
+             <if test="id != null and id != ''">
+                and r.id = #{id}
+            </if>
+            </where>
+            order by r.create_time desc
+    </select>
+
+
+
+    <select id="getIncrTotalAmount" resultType="java.math.BigDecimal">
+        select  ifnull(sum(r.amount),0) as totalIncreAmount from  agent_reserve_acct_update_record as r left join  `agent_info` as c on (r.`agent_id` =  c.`id`)
+        where  r.deleted = 1   and r.opt_type = 1
+        <if test="agentId != null">
+            and r.agent_id = #{agentId}
+        </if>
+        <if test="optType != null">
+            and r.opt_type =  #{optType}
+        </if>
+        <if test="corporateId != null">
+            AND c.`corporate_id` = #{corporateId}
+        </if>
+    </select>
+
+    <select id="getReduceTotalAmount" resultType="java.math.BigDecimal">
+        select  ifnull(sum(r.amount),0) from  agent_reserve_acct_update_record as r left join  `agent_info` as c on (r.`agent_id` =  c.`id`)
+        where  r.deleted = 1 and r.opt_type = 2
+        <if test="agentId != null">
+            and r.agent_id = #{agentId}
+        </if>
+        <if test="optType != null">
+            and r.opt_type =  #{optType}
+        </if>
+        <if test="corporateId != null">
+            AND c.`corporate_id` = #{corporateId}
+        </if>
+    </select>
+
+
+    <select id="queryById" resultType="com.semple.manager.base.bean.vo.CustomerReserveUpdateRecordVo">
+        select
+            r.id,
+            r.cust_id custId,
+            c.cust_name custName,
+            r.reserve_fund_id  reserveFundId,
+            ra.`name` reserveFundName,
+            r.opt_type optType,
+            r.amount,
+            r.reason,
+            r.advertiser_id as advertiserId,
+            r.advertiser_name as advertiserName,
+            r.rebate_type_name as rebateTypeName,
+            r.rebate_policy as rebatePolicy,
+            r.rebate_amount as rebateAmount,
+            r.approval_status approvalStatus,
+            user.user_name createBy,
+            user.open_user_id  openUserId
+        from  customer_reserve_acct_update_record as r
+                  left join customer_reserve_acct as ra on(r.reserve_fund_id = ra.id)
+                  left join  `customer_info` as c on (r.`cust_id` =  c.`id`)
+                  LEFT JOIN sys_user user ON user.id = r.create_by
+        where r.id = #{id}
+    </select>
+</mapper>

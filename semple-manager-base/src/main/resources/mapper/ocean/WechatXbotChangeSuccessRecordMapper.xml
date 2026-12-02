@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.WechatXbotChangeSuccessRecordMapper">
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.XbotChangeSuccessRecordRespVo">
+        select *
+        from (select f.id,
+                     f.xbot_id  as xbotId,
+                     f.group_id as groupId,
+                     g.group_name as groupName,
+                     DATE_FORMAT(g.create_time, '%Y-%m-%d %H:%i') as bindTime,
+                     c.cust_name                                  as custName,
+                     f.create_time
+              from wechat_xbot_change_success_record as f
+                       left join wechat_xbot  x on (x.id = f.xbot_id)
+                       left join customer_group_info as g on (x.wechat_user_id = g.wechat_user_id and f.group_id = g.group_id)
+                       left join customer_info as c on (g.cust_id = c.id)
+              where f.deleted = 1 and g.deleted =1 and c.deleted =1
+                and f.record_id = #{recordId}
+
+              union
+
+              select f.id,
+                     f.xbot_id  as xbotId,
+                     f.group_id as groupId,
+                     g.group_name as groupName,
+                     DATE_FORMAT(g.create_time, '%Y-%m-%d %H:%i') as bindTime,
+                     c.cust_name                                  as custName,
+                     f.create_time
+              from wechat_xbot_change_success_record as f
+                       left join wechat_xbot  x on (x.id = f.xbot_id)
+                       left join customer_group_info as g on (x.wechat_user_id = g.wechat_user_id and f.group_id = g.group_id)
+                       left join xhs_customer_info as c on (g.cust_id = c.id)
+              where f.deleted = 1 and g.deleted =1 and c.deleted =1
+                and f.record_id = #{recordId} ) as a
+        order by a.create_time desc
+    </select>
+
+
+
+    <insert id="batchInsert" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wechat_xbot_change_success_record (
+        xbot_id,
+        group_id,
+        record_id,
+        deleted,
+        create_by,
+        create_time
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.xbotId},
+            #{data.groupId},
+            #{data.recordId},
+            1,
+            #{data.createBy},
+            now()
+            )
+        </foreach>
+    </insert>
+</mapper>

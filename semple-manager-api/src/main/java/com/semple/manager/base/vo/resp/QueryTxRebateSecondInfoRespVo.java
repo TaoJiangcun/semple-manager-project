@@ -1,0 +1,71 @@
+package com.semple.manager.base.vo.resp;
+
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import lombok.Data;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+
+/**
+ * packageName com.semple.manager.base.vo.resp
+ *
+ * @author feilong
+ * @version JDK 8
+ * @className RebateInfoRespVo
+ * @date 2024/7/3
+ * @description TODO
+ */
+@Data
+public class QueryTxRebateSecondInfoRespVo implements Serializable {
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
+
+    // 代理商id
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long agentId;
+
+    // 代理商名称
+    private String agentName;
+
+
+    // 行业分类id
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long industryClassId;
+
+    // 行业分类名称
+    private String industryClassName;
+
+
+    // 对公政策
+    private BigDecimal publicPolicy;
+
+    // 对公后返
+    private BigDecimal publicAfter;
+
+    // 对私政策
+    private BigDecimal privatePolicy;
+
+    // 对私后返
+    private BigDecimal privateAfter;
+
+    // 返点类型id
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long rebateTypeId;
+    // 返点类型名
+    private String rebateTypeDesc;
+
+    // 生效状态
+    private String effectiveStatusCode;
+    private String effectiveStatusDesc;
+
+    // 生效时间
+    private String effectiveTime;
+
+    // 结束时间
+    private String endTime;
+    // 创建人
+    private String createName;
+
+    private String createBy;
+}

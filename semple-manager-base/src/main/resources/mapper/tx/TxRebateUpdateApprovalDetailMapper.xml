@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.tx.TxRebateUpdateApprovalDetailMapper">
+    <select id="countApprovedStatus" resultType="java.lang.Integer">
+        SELECT
+            COUNT(1)
+        FROM tx_rebate_update_approval_detail trd
+        LEFT JOIN tx_rebate_update_approval tr ON tr.id=trd.rebate_update_approval_id
+        LEFT JOIN tx_rebate_info tri ON tri.id=trd.rebate_info_id
+        WHERE trd.deleted=1
+          <if test="agentId != null">
+            and tri.agent_id=#{agentId}
+          </if>
+          <if test="industryClassId != null">
+            and tri.industry_class_id=#{industryClassId}
+          </if>
+          <if test="custId != null and custId!=''">
+            and tri.cust_id=#{custId}
+          </if>
+          <if test="approvalStatusCodes != null">
+            and tr.approval_status_code in
+            <foreach item="item" index="index" collection="approvalStatusCodes" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+          </if>
+    </select>
+    <select id="findRelatedCountByTxRebateUpdateId" resultType="com.semple.manager.base.vo.resp.QueryRelatedCount">
+        SELECT
+            rebate_update_approval_id relatedId, COUNT(1) `count`
+        FROM tx_rebate_update_approval_detail
+        WHERE rebate_update_approval_id in
+        <foreach item="item" index="index" collection="txRebateUpdateIds" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        group by rebate_update_approval_id
+    </select>
+</mapper>

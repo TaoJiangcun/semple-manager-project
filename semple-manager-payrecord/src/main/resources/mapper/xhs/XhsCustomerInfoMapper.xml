@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.payrecord.mapper.xhs.XhsCustomerInfoMapper">
+
+
+    <select id="queryCust" resultType="com.semple.manager.payrecord.bean.xhs.XhsCustomerInfo" parameterType="java.util.Map">
+        SELECT
+            c.`id`,
+            c.`cust_name` as custName,
+            c.`agent_id` as agentId,
+            c.`phone`,
+            c.respons_id as responsId
+        FROM `xhs_customer_info` AS c
+            LEFT JOIN `xhs_customer_pay_acct` AS a ON (a.`cust_id` = c.`id`)
+        WHERE a.`bank_no` = #{payAcctNo}
+          and c.`deleted` =1
+          and a.`deleted` =1
+        <if test="ids != null">
+            AND c.`agent_id` IN
+            <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+</mapper>

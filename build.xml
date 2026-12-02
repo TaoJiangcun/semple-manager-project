@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project default="Replace_Config_With_Dev" basedir="." name="semple-manager-project">
+
+<!--    <property name="pom.xml" value="pom.xml"/>-->
+    <property name="Replace_Config.bat" value="Replace_Config.bat"/>
+
+    <target name="Replace_Config_With_Dev">
+<!--        <copy tofile="${pom.xml}" file="deploy/pom.xml.dev" overwrite="true"/>-->
+        <copy tofile="${Replace_Config.bat}" file="deploy/Replace_Config.bat.dev" overwrite="true"/>
+    </target>
+    <target name="Replace_Config_With_Test">
+<!--        <copy tofile="${pom.xml}" file="deploy/pom.xml.test" overwrite="true"/>-->
+        <copy tofile="${Replace_Config.bat}" file="deploy/Replace_Config.bat.test" overwrite="true"/>
+    </target>
+    <target name="Replace_Config_With_Pro">
+<!--        <copy tofile="${pom.xml}" file="deploy/pom.xml.idc" overwrite="true"/>-->
+        <copy tofile="${Replace_Config.bat}" file="deploy/Replace_Config.bat.pro" overwrite="true"/>
+    </target>
+</project> 

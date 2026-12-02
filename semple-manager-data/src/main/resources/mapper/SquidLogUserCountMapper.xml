@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.data.mapper.SquidLogUserCountMapper">
+
+
+    <select id="getCount" resultType="int" parameterType="String">
+        select count(*)
+        from squid_log_user_count as u
+        where u.user_account = #{userAccount}
+          and u.`server_ip` = #{serverIp}
+          and u.`day` = #{day}
+    </select>
+
+
+    <select id="getUserAccessLog" resultType="com.semple.manager.data.vo.resp.SquidLogRespVo">
+        SELECT CONCAT(#{reqVo.startDay}, '至', #{reqVo.endDay}) as countTime,
+               u.user_account                                  as userAccount,
+               u.server_ip                                     as serverIp,
+               max(u.latest_login_time)                        as latestLoginTime,
+               sum(u.user_login_total_num)                     as userLoginTotalNum,
+               (case
+                    when sum(u.user_login_total_num) <![CDATA[<=]]> 30
+                        then '正常'
+                    when 30 <![CDATA[<]]> sum(u.user_login_total_num) and sum(u.user_login_total_num) <![CDATA[<]]> 50
+                        then '中负载'
+                    when sum(u.user_login_total_num) <![CDATA[>]]> 50
+                        then '高负载'
+                    else '' end)                               as status,
+               ROUND(SUM(u.total_traffic) / 1048576.0, 2)      as totalTraffic,
+               sum(u.view_page_num)                            as viewPageNum
+        from squid_log_user_count
+                 as u
+        where u.day <![CDATA[<=]]> #{reqVo.endDay}
+          and u.day <![CDATA[>=]]> #{reqVo.startDay}
+          <if test="reqVo.serverIps != null and reqVo.serverIps.size()>0">
+              and u.server_ip in
+              <foreach collection="reqVo.serverIps" item="item" separator="," open="(" close=")">
+                   #{item}
+              </foreach>
+          </if>
+        <if test="reqVo.acctounts != null and reqVo.acctounts.size()>0">
+            and u.user_account in
+            <foreach collection="reqVo.acctounts" item="item" separator="," open="(" close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by u.user_account, u.server_ip
+        order by u.user_account desc
+    </select>
+
+
+    <update id="upaterUserLogCount" parameterType="com.semple.manager.data.bean.SquidLogUserCount">
+        update squid_log_user_count
+        set latest_login_time    = #{squidLogUserCount.latestLoginTime},
+            user_login_total_num = #{squidLogUserCount.userLoginTotalNum},
+            total_traffic        = #{squidLogUserCount.totalTraffic},
+            view_page_num        = #{squidLogUserCount.viewPageNum}
+        where user_account = #{squidLogUserCount.userAccount} and day = str_to_date(#{day}, '%Y-%m-%d')
+    </update>
+
+
+    <update id="batchUpdate">
+        <foreach collection="list" item="item" separator=";">
+            update squid_log_user_count
+            set
+            latest_login_time = #{item.latestLoginTime},
+            user_login_total_num = #{item.userLoginTotalNum},
+            total_traffic = #{item.totalTraffic},
+            view_page_num = #{item.viewPageNum}
+            where user_account = #{item.userAccount} and day = #{day}
+        </foreach>
+    </update>
+
+    <insert id="batchInsert">
+        insert into
+        squid_log_user_count(user_account,server_ip,day,latest_login_time,user_login_total_num,total_traffic,view_page_num)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.userAccount},#{item.serverIp},#{item.day},#{item.latestLoginTime},#{item.userLoginTotalNum},#{item.totalTraffic},#{item.viewPageNum})
+        </foreach>
+    </insert>
+</mapper>

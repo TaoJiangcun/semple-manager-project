@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.InvoiceApprovalMapper">
+    <select id="findInvoiceApprovalPage" resultType="com.semple.manager.base.vo.resp.QueryInvoiceApprovalRespVo">
+        SELECT t.id                                                  id,
+               t.cust_id                                             custId,
+               cust.cust_name                                        custName,
+               t.invoice_subject                                     invoiceSubject,
+               t.invoice_type                                        invoiceType,
+               t.invoice_detail                                      invoiceDetail,
+               ic.remark                                            invoiceDetailDesc,
+               t.invoice_title                                       invoiceTitle,
+               t.invoice_title_type                                  invoiceTitleType,
+               t.tin                                                 Tin,
+               t.bank_num                                            bankNum,
+               t.opening_bank                                        openingBank,
+               t.email                                               email,
+               t.mobile                                              mobile,
+               t.address                                             address,
+               t.amount                                              amount,
+               t.blue_invoice_number                                 blueInvoiceNumber,
+               t.approval_code                                       approvalCode,
+               t.approval_status_code                                approvalSatusCode,
+               t.is_relation                                         isRelation,
+               createUser.user_name                                  createUser,
+               t.create_by                                           createBy,
+               t.create_time                                         createTime,
+               t.apply_type                                          applyType,
+               cust.corporate_id                                     corporateId,
+               t.blue_invoice_method                                 blueInvoiceMethod,
+               t.payer,
+               t.invoice_payment_type,
+               t.deleted,
+               t.reamark                                             reamark
+        FROM invoice_approval t
+                 LEFT JOIN customer_info cust ON cust.id = t.cust_id
+                 LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+                 LEFT JOIN invoice_cost ic ON  ic.id =t.invoice_detail
+            ${ew.customSqlSegment}
+    </select>
+
+    <select id="queryInvoiceByPayRecordId" parameterType="String" resultType="com.semple.manager.base.vo.resp.InvoicePayRecordRespVo">
+        SELECT
+            i.id,
+            r.pay_record_id payRecordId,
+            '开票' as dataType,
+            r.amount as amount,
+            i.invoice_subject as compnayEntituyName,
+            '' as companyEntityNo,
+            i.invoice_title as custEntityName,
+            '' as custEntityNo,
+            i.approval_code as approvalCode,
+            i.apply_type as applyType,
+            date_format(r.create_time,'%Y-%m-%d %H:%i:%s') as  dateTime
+        from invoice_approval as i inner join customer_pay_invoice_relation as r on(i.id = r.invoice_id)
+        where i.deleted =1  and r.amount <![CDATA[>]]> 0
+          and r.pay_record_id in
+            <foreach collection="payRecordIds" item="payRecordId" index="index" open="(" close=")" separator=",">
+                #{payRecordId}
+            </foreach>
+          and r.deleted = 1
+            <if test="invoiceTime != null">
+                and r.create_time <![CDATA[<]]> #{invoiceTime}
+            </if>
+    </select>
+
+    <select id="countExistPostPaymentNotPay" resultType="java.lang.Integer">
+        SELECT
+            count(1)
+        FROM
+            invoice_approval
+        where
+            cust_id=#{custId} and invoice_subject=#{invoiceSubject}
+          and deleted=1
+          and invoice_title in
+              <foreach collection="invoiceTitles" index="index" item="invoiceTitle" open="(" close=")" separator=",">
+                  #{invoiceTitle}
+              </foreach>
+          and apply_type = 2
+          and approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL') and is_relation=1;
+    </select>
+    <select id="queryInvoicePayRecordByMon" resultType="com.semple.manager.base.vo.resp.InvoicePayRecordMonCountRespVo">
+        SELECT
+        DATE_FORMAT( temp.received_time, '%Y-%m' ) `month`,
+        sum( temp.pay_amount ) totalPaymentAmount,
+        sum( temp.pay_amount ) - sum( temp.totalInvocieAmount ) - sum( temp.totalRefundAmount ) + sum(
+        temp.totalRedInvoiceAmount ) invoiceableAmount
+        FROM
+                (
+                SELECT
+                t.id,
+                t.received_time,
+                t.pay_amount,
+                ( SELECT IF(sum( amount ) is null ,0,sum( amount )) FROM customer_pay_invoice_relation WHERE pay_record_id =t.id AND deleted = 1 ) totalInvocieAmount,
+                ( SELECT IF(sum( amount ) is null ,0,sum( amount )) FROM customer_pay_refund_relation WHERE pay_record_id = t.id AND deleted = 1 ) totalRefundAmount,
+                (SELECT IF(sum( customer_pay_red_invoice_relation.amount ) is null ,0,sum( customer_pay_red_invoice_relation.amount )) FROM customer_pay_red_invoice_relation Left Join red_invoice_approval a on customer_pay_red_invoice_relation.red_invoice_id=a.id WHERE customer_pay_red_invoice_relation.pay_record_id =t.id AND a.approval_status_code='APPROVED_APPROVAL' AND customer_pay_red_invoice_relation.deleted = 1) totalRedInvoiceAmount
+                FROM
+                customer_pay_record t
+                WHERE t.cust_id = #{custId}
+                    AND t.collect_acct_name = #{invoiceSubject}
+                    AND t.pay_acct_name in
+                        <foreach collection="payAcctNames" index="index" item="payAcctName" open="(" separator="," close=")">
+                            #{payAcctName}
+                        </foreach>
+                    AND t.claim_status = 1
+                    AND t.deleted = 1
+                    AND t.received_time >= #{refundInvoiceTimeNode}
+                <if test="months!= null and months.size() > 0">
+                    AND DATE_FORMAT( t.received_time, '%Y-%m' ) IN
+                    <foreach collection="months" item="month" index="index" open="(" close=")" separator=",">
+                        #{month}
+                    </foreach>
+                </if>
+                GROUP BY
+                t.id
+            ) temp
+        GROUP BY
+        `month`
+        ORDER BY
+        `month`
+    </select>
+    <select id="findInvoiceApprovalDetail" resultType="com.semple.manager.base.vo.resp.QueryInvoiceApprovalDetailRespVo">
+        SELECT
+            t.id,
+            t.cust_id custId,
+            t.approval_status_code approvalStatusCode,
+            t.create_time createTime,
+            t.approval_time approvalTime,
+            s1.user_name approvalUser,
+            t.invoice_subject invoiceSubject,
+            t.invoice_type invoiceType,
+            t.invoice_detail invoiceDetail,
+            ic.remark invoiceDetailDesc,
+            s2.cust_name custName,
+            t.invoice_title_id invoiceTitleId,
+            t.invoice_title invoiceTitle,
+            t.invoice_title_type invoiceTitleType,
+            t.tin tin,
+            t.bank_num bankNum,
+            t.opening_bank openingBank,
+            t.email email,
+            t.mobile mobile,
+            t.address address,
+            t.amount amount,
+            t.blue_invoice_number blueInvoiceNumber,
+            t.blue_invoice_method                                 blueInvoiceMethod,
+            t.reamark reamark,
+            t.apply_type applyType,
+            t.contract_id,
+            t.contract_remarks,
+            t.payer,
+            t.invoice_payment_type
+        FROM invoice_approval t
+                 LEFT JOIN sys_user s1 ON s1.id=t.create_by
+                 LEFT JOIN customer_info s2 ON s2.id= t.cust_id
+                 LEFT JOIN invoice_cost ic ON  ic.id =t.invoice_detail
+        WHERE t.id = #{id} and t.deleted = 1
+    </select>
+    <select id="queryInvoiceableAmountByMon" resultType="java.math.BigDecimal">
+        SELECT m.invoiceableAmount FROM (
+              SELECT DATE_FORMAT( temp.received_time, '%Y-%m' ) `month`,sum(temp.pay_amount)-sum(temp.totalInvocieAmount)-sum(temp.totalRefundAmount)+sum(totalRedInvoiceAmount) invoiceableAmount FROM (
+                   SELECT
+                       t.id,
+                       t.received_time,
+                       t.pay_amount,
+                       ( SELECT IF(sum( amount ) is null ,0,sum( amount )) FROM customer_pay_invoice_relation WHERE pay_record_id = t.id AND deleted = 1 ) totalInvocieAmount,
+                       ( SELECT IF(sum( amount ) is null ,0,sum( amount )) FROM customer_pay_refund_relation WHERE pay_record_id = t.id AND deleted = 1 ) totalRefundAmount,
+                       ( SELECT IF(sum( customer_pay_red_invoice_relation.amount ) is null ,0,sum( customer_pay_red_invoice_relation.amount )) FROM customer_pay_red_invoice_relation Left Join red_invoice_approval a on customer_pay_red_invoice_relation.red_invoice_id=a.id WHERE customer_pay_red_invoice_relation.pay_record_id =t.id AND a.approval_status_code='APPROVED_APPROVAL' AND customer_pay_red_invoice_relation.deleted = 1 ) totalRedInvoiceAmount
+                   FROM
+                       customer_pay_record t
+                   WHERE t.cust_id = #{custId}
+                     AND t.collect_acct_name = #{invoiceSubject}
+                     AND t.pay_acct_name in
+                         <foreach collection="payAcctNames" index="index" item="payAcctName" open="(" close=")" separator=",">
+                            #{payAcctName}
+                         </foreach>
+                     AND t.claim_status = 1
+                     AND t.deleted = 1
+                     AND t.received_time>= #{refundInvoiceTimeNode}
+                   GROUP BY
+                       t.id
+                  ) temp GROUP BY DATE_FORMAT( temp.received_time, '%Y-%m' )
+              ) m where m.month = #{month}
+    </select>
+    <select id="queryInvoiceableAmountPayRecordCount" resultType="com.semple.manager.base.vo.resp.InvoiceableAmountPayRecordCountRespVo">
+        SELECT a.id payRecordId, (a.payAmount-a.totalInvocieAmount-a.totalRefundAmount+a.totalRedInvoiceAmount) invoiceableAmount, a.receivedTime FROM(
+            SELECT
+            t.id id,
+            DATE_FORMAT(t.received_time, '%Y-%m') receivedTime,
+            t.pay_amount payAmount,
+            ( SELECT IF(sum( amount ) is null ,0,sum( amount )) FROM customer_pay_invoice_relation WHERE pay_record_id =
+            t.id AND deleted = 1 ) totalInvocieAmount,
+            ( SELECT IF(sum( amount ) is null ,0,sum( amount )) FROM customer_pay_refund_relation WHERE pay_record_id = t.id
+            AND deleted = 1 ) totalRefundAmount,
+            ( SELECT IF(sum( customer_pay_red_invoice_relation.amount ) is null ,0,sum(
+            customer_pay_red_invoice_relation.amount )) FROM customer_pay_red_invoice_relation Left Join
+            red_invoice_approval a on customer_pay_red_invoice_relation.red_invoice_id=a.id WHERE
+            customer_pay_red_invoice_relation.pay_record_id =t.id AND a.approval_status_code='APPROVED_APPROVAL' AND
+            customer_pay_red_invoice_relation.deleted = 1 ) totalRedInvoiceAmount
+            FROM
+            customer_pay_record t
+            WHERE t.cust_id = #{custId}
+            AND t.collect_acct_name = #{invoiceSubject}
+            AND t.pay_acct_name in
+                <foreach collection="payAcctNames" item="payAcctName" index="index" open="(" separator="," close=")">#{payAcctName}
+                </foreach>
+             AND t.
+            claim_status = 1
+             AND
+            t.deleted = 1
+             AND t.received_time>= #{refundInvoiceTimeNode}
+           GROUP BY
+               t.id
+        ) a  where a.receivedTime=#{month}
+    </select>
+    <select id="queryRelationBlueInvoice" resultType="com.semple.manager.base.vo.resp.QueryRelationBlueInvoiceRespVo">
+        SELECT t.id,t.create_time applicationTime, t.amount, t.blue_invoice_number, temp.remaining_red_invoice_amount,t.invoice_subject, t.invoice_title, temp.remaining_red_invoice_count FROM invoice_approval t
+            LEFT JOIN (
+                SELECT blue.id, blue.amount - IFNULL(SUM(red.amount),0) remaining_red_invoice_amount, COUNT(relation.red_invoice_id) remaining_red_invoice_count  FROM invoice_approval blue
+                LEFT JOIN red_invoice_blue_invoice_relation relation ON blue.id = relation.blue_invoice_id and relation.deleted = 1
+                LEFT JOIN red_invoice_approval red ON relation.red_invoice_id = red.id and red.deleted = 1 and red.approval_status_code in ('APPROVED_APPROVAL','PENDING_APPROVAL') where blue.approval_status_code='APPROVED_APPROVAL' group by blue.id
+            ) temp ON t.id = temp.id
+        ${ew.customSqlSegment}
+    </select>
+
+    <select id="queryRelationBlueInvoiceCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM invoice_approval t
+            LEFT JOIN (
+                SELECT blue.id, blue.amount - IFNULL(SUM(red.amount),0) remaining_red_invoice_amount, COUNT(relation.red_invoice_id) remaining_red_invoice_count  FROM invoice_approval blue
+                LEFT JOIN red_invoice_blue_invoice_relation relation ON blue.id = relation.blue_invoice_id and and relation.deleted=1
+                LEFT JOIN red_invoice_approval red ON relation.red_invoice_id = red.id and red.deleted = 1 and red.approval_status_code in ('APPROVED_APPROVAL','PENDING_APPROVAL') where blue.approval_status_code='APPROVED_APPROVAL' group by blue.id
+            ) temp ON t.id = temp.id
+        ${ew.customSqlSegment}
+    </select>
+    <select id="countInvoiceApprovalrRelationRedInvoiceAndRedIsPending" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM invoice_approval t
+                                 LEFT JOIN red_invoice_blue_invoice_relation ribir ON ribir.blue_invoice_id = t.id and ribir.deleted=1
+                                 LEFT JOIN red_invoice_approval ri ON ri.id = ribir.red_invoice_id and ri.deleted=1
+        WHERE t.deleted=1 and t.id=#{id} and ri.approval_status_code='PENDING_APPROVAL'
+    </select>
+    <select id="queryPaymentInvoiceStatsDetail"
+            resultType="com.semple.manager.base.vo.resp.QueryCustInvoiceStatsDetailRespVo">
+        SELECT t.id                                                  id,
+               cust.cust_name                                        custName,
+               t.invoice_subject                                     invoiceSubject,
+               t.invoice_type                                        invoiceType,
+               t.invoice_detail                                      invoiceDetail,
+               ic.remark                                            invoiceDetailDesc,
+               t.invoice_title                                       invoiceTitle,
+               t.invoice_title_type                                  invoiceTitleType,
+               t.tin                                                 Tin,
+               t.bank_num                                            bankNum,
+               t.opening_bank                                        openingBank,
+               t.amount                                              invoiceAmount,
+               t.approval_status_code                                approvalSatusCode,
+               t.blue_invoice_method                                 blueInvoiceMethod
+        FROM invoice_approval t
+                 inner JOIN customer_info cust ON cust.id = t.cust_id
+                 LEFT JOIN invoice_cost ic ON  ic.id =t.invoice_detail
+        WHERE t.deleted=1 and t.approval_status_code in('PENDING_APPROVAL','APPROVED_APPROVAL')
+            <if test="reqVo.corporateId !=null">
+                and cust.corporate_id=#{reqVo.corporateId}
+            </if>
+            <if test="reqVo.custId !=null and reqVo.custId!=''">
+                and t.cust_id=#{reqVo.custId}
+            </if>
+            <if test="reqVo.startTime !=null">
+                and DATE(t.create_time)&gt;=DATE(#{reqVo.startTime})
+            </if>
+            <if test="reqVo.endTime !=null">
+                and DATE(t.create_time)&lt;=DATE(#{reqVo.endTime})
+            </if>
+    </select>
+</mapper>

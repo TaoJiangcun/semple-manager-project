@@ -1,0 +1,280 @@
+package com.semple.manager.data.service.impl;
+
+
+import com.semple.manager.data.Constants.DataConstants;
+import com.semple.manager.data.config.DataConfig;
+import com.semple.manager.data.enums.ExceptionEnum;
+import com.semple.manager.data.exception.DataServiceException;
+import com.semple.manager.data.service.OceanAdAdPlanService;
+import com.semple.manager.data.service.OceanBendituiAdPlanService;
+import com.semple.common.redis.util.RedisUtils;
+import com.semple.manager.out.vo.req.GetAccountReqVo;
+import com.semple.manager.out.vo.req.ScheduleTimeListReqVo;
+import com.semple.manager.out.vo.req.SetPlanScheduleTimeReqVo;
+import com.semple.manager.utils.constant.RedisKeyConstant;
+import com.semple.manager.utils.util.HttpClientUtils;
+import com.semple.manager.utils.util.JsonUtils;
+import com.semple.manager.utils.util.ResultPage;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * @ClassName OceanAdPlanServiceImpl
+ * @Description 千川ad
+ * @Author aofaming
+ * @Date 2024/3/18 10:12
+ * @Version 1.0
+ */
+@Service
+@Slf4j
+public class OceanBendituiAdPlanServiceImpl implements OceanBendituiAdPlanService {
+
+
+    @Autowired
+    private RedisUtils redisUtils;
+
+    @Autowired
+    private DataConfig dataConfig;
+
+
+    @Override
+    public void getPromotionList(Long advertiserId, String userId, Long agentId, int page, List<Long> reportList) {
+        String accessToken = null;
+
+        String accessTokenKey = String.format(RedisKeyConstant.OCEAN_AD_ACCESS_TOKEN_KEY, agentId, userId);
+        if(!redisUtils.exists(accessTokenKey)){
+            throw new DataServiceException(ExceptionEnum.AD_TOKEN_EXPIRE);
+        }
+        accessToken = redisUtils.hget(accessTokenKey, "accessToken");
+
+        Map<String, String> header = new HashMap<>();
+        header.put("Access-Token", accessToken);
+        try {
+            String url = dataConfig.oceanBendituiPromotionListUrl + "?local_account_id="
+                    + advertiserId + "&page=" + page + "&page_size=20";
+            String result = HttpClientUtils.doGet(url, header);
+            JSONObject resultJson = new JSONObject(result);
+            int code = resultJson.getInt("code");
+            String message = resultJson.getString("message");
+            String requestId = resultJson.getString("request_id");
+            if (code == 0) {
+                JSONObject dataJson = resultJson.getJSONObject("data");
+                JSONArray listArray = dataJson.getJSONArray("promotion_list");
+                JSONObject pageJson = dataJson.getJSONObject("page_info");
+                for (int i = 0; i < listArray.length(); i++) {
+                    JSONObject adJson = listArray.getJSONObject(i);
+                    Long adId = adJson.getLong("promotion_id");
+                    reportList.add(adId);
+                }
+                int totalPage = pageJson.getInt("total_page");
+                if (totalPage > page) {
+                    page++;
+                    getPromotionList(advertiserId, userId, agentId, page, reportList);
+                } else {
+                    return;
+                }
+            } else {
+                log.error("调用巨量本地推获取广告列表接口失败， code:{},message:{},requestId:{}", code, message, requestId);
+            }
+        } catch (Exception e) {
+            log.error("调用巨量本地推获取广告列表接口异常：{}", ExceptionUtils.getThrowables(e));
+            throw new DataServiceException(ExceptionEnum.SYSTEM_ERROR);
+        }
+    }
+
+
+    @Override
+    public void getProjectList(Long advertiserId, String userId, Long agentId, int page, List<Long> reportList) {
+        String accessToken = null;
+        String accessTokenKey = String.format(RedisKeyConstant.OCEAN_AD_ACCESS_TOKEN_KEY, agentId, userId);
+        if(!redisUtils.exists(accessTokenKey)){
+            throw new DataServiceException(ExceptionEnum.AD_TOKEN_EXPIRE);
+        }
+        accessToken = redisUtils.hget(accessTokenKey, "accessToken");
+        Map<String, String> header = new HashMap<>();
+        header.put("Access-Token", accessToken);
+        Map<String, Object> filteringMap = new HashMap<>();
+        filteringMap.put("status", "PROJECT_STATUS_ALL");
+        try {
+            String url = dataConfig.oceanBendituiProjectListUrl + "?local_account_id="
+                    + advertiserId + "&page=" + page + "&page_size=20";
+            String result = HttpClientUtils.doGet(url, header);
+            JSONObject resultJson = new JSONObject(result);
+            int code = resultJson.getInt("code");
+            String message = resultJson.getString("message");
+            String requestId = resultJson.getString("request_id");
+            if (code == 0) {
+                JSONObject dataJson = resultJson.getJSONObject("data");
+                JSONArray listArray = dataJson.getJSONArray("project_list");
+                JSONObject pageJson = dataJson.getJSONObject("page_info");
+                for (int i = 0; i < listArray.length(); i++) {
+                    JSONObject adJson = listArray.getJSONObject(i);
+                    Long adId = adJson.getLong("project_id");
+                    reportList.add(adId);
+                }
+                int totalPage = pageJson.getInt("total_page");
+                if (totalPage > page) {
+                    page++;
+                    getProjectList(advertiserId, userId, agentId, page, reportList);
+                } else {
+                    return;
+                }
+            } else {
+                log.error("调用巨量广告获取项目列表接口失败， code:{},message:{},requestId:{}", code, message, requestId);
+            }
+        } catch (Exception e) {
+            log.error("调用巨量广告获取项目列表接口异常：{}", ExceptionUtils.getThrowables(e));
+            throw new DataServiceException(ExceptionEnum.SYSTEM_ERROR);
+        }
+    }
+
+    @Override
+    public void batchUpdateScheduleTime(Long advertiserId,String userId, Long agentId, List<Map<String,Object>> promotionList) {
+        String accessToken = null;
+        String accessTokenKey = String.format(RedisKeyConstant.OCEAN_AD_ACCESS_TOKEN_KEY, agentId, userId);
+        if(!redisUtils.exists(accessTokenKey)){
+            throw new DataServiceException(ExceptionEnum.AD_TOKEN_EXPIRE);
+        }
+        Map<String, String> header = new HashMap<>();
+        header.put("Access-Token", accessToken);
+        Map<String,Object> data = new HashMap<>();
+        data.put("advertiser_id",advertiserId);
+        data.put("data",promotionList);
+        try {
+            String d = JsonUtils.toJson(data);
+            String result = HttpClientUtils.doPost(dataConfig.oceanAdBatchUpdateScheduleTimeUrl,d,header);
+            JSONObject resultJson = new JSONObject(result);
+            int code = resultJson.getInt("code");
+            String message = resultJson.getString("message");
+            String requestId = resultJson.getString("request_id");
+            if (code == 0) {
+                JSONObject dataJson = resultJson.getJSONObject("data");
+                JSONArray promotionIds =dataJson.getJSONArray("promotion_ids");
+                JSONArray errors =dataJson.getJSONArray("errors");
+                log.info("执行错误的计划列表：{}",JsonUtils.toJson(errors));
+            }else{
+                log.error("批量更新巨量广告 广告投放时间段失败，code:{},message:{},requestId:{}",code,message,requestId);
+            }
+        } catch (Exception e) {
+            log.error("调用批量更新巨量广告 广告投放时间段接口异常：{}", ExceptionUtils.getThrowables(e));
+            throw new DataServiceException(ExceptionEnum.SYSTEM_ERROR);
+        }
+    }
+
+    @Override
+    public ResultPage<String> getAdAccountList(GetAccountReqVo reqVo,String agentType) {
+        Long pageNum = reqVo.getPageNum();
+        Long pageSize = reqVo.getPageSize();
+
+
+        String redisKey =null;
+        if (agentType.equals(DataConstants.AGENT_TYPE_SEMPLE)) {
+            redisKey = DataConstants.OCEAN_AD_SEMPLE_ADPLAN_ACCOUNT_LIST;
+        }  else if (agentType.equals(DataConstants.AGENT_TYPE_YOUJIAZE)) {
+            redisKey = DataConstants.OCEAN_AD_YOUJIAZE_ADPLAN_ACCOUNT_LIST;
+        }
+
+        if(!StringUtils.isEmpty(reqVo.getAdvertiserId())){
+            List<String> acctList = redisUtils.lrange(redisKey,0,-1);
+            List<String> l = new ArrayList<String>();
+            for(String acct:acctList){
+                if(acct.equals(reqVo.getAdvertiserId())){
+                    l.add(acct);
+                    break;
+                }
+            }
+            ResultPage resultPage = new ResultPage(l,pageNum,pageSize,1L);
+            return resultPage;
+        }else {
+
+            Long rows = redisUtils.llen(redisKey);
+            Long tatalPage = rows % pageSize == 0 ? rows / pageSize : (rows / pageSize + 1);
+
+            if (pageNum < 0) {
+                pageNum = 1L;
+            } else if (pageNum > tatalPage && tatalPage > 0) {
+                pageNum = tatalPage;
+            }
+            Long first = (pageNum - 1) * pageSize;
+            Long end = pageNum * pageSize - 1;
+            if (pageNum == tatalPage) {
+                end = -1L;
+            }
+            List<String> acctList = redisUtils.lrange(redisKey, first, end);
+            ResultPage resultPage = new ResultPage(acctList,pageNum,pageSize,rows);
+            return resultPage;
+        }
+    }
+
+    @Override
+    public void addAdAccount(List<String> acctList,String  agentType) {
+        if (agentType.equals(DataConstants.AGENT_TYPE_SEMPLE)) {
+            redisUtils.lpush(DataConstants.OCEAN_AD_SEMPLE_ADPLAN_ACCOUNT_LIST,acctList);
+        } else if (agentType.equals(DataConstants.AGENT_TYPE_YOUJIAZE)) {
+            redisUtils.lpush(DataConstants.OCEAN_AD_YOUJIAZE_ADPLAN_ACCOUNT_LIST,acctList);
+        }
+
+    }
+
+    @Override
+    public void deleteAccount(String ad, String agentType) {
+        if (agentType.equals(DataConstants.AGENT_TYPE_SEMPLE)) {
+            redisUtils.lrem(DataConstants.OCEAN_AD_SEMPLE_ADPLAN_ACCOUNT_LIST,ad);
+        } else if (agentType.equals(DataConstants.AGENT_TYPE_YOUJIAZE)) {
+            redisUtils.lrem(DataConstants.OCEAN_AD_YOUJIAZE_ADPLAN_ACCOUNT_LIST,ad);
+        }
+    }
+
+    @Override
+    public void setScheduleTime(SetPlanScheduleTimeReqVo reqVo, String agentType) {
+        if (agentType.equals(DataConstants.AGENT_TYPE_SEMPLE)) {
+            redisUtils.setObj(DataConstants.OCEAN_AD_SEMPLE_ADPLAN_SCHEDULE_TIME,reqVo);
+        } else if (agentType.equals(DataConstants.AGENT_TYPE_YOUJIAZE)) {
+            redisUtils.setObj(DataConstants.OCEAN_AD_YOUJIAZE_ADPLAN_SCHEDULE_TIME,reqVo);
+        }
+    }
+
+    @Override
+    public SetPlanScheduleTimeReqVo queryScheduleTime(String agentType) {
+        if (agentType.equals(DataConstants.AGENT_TYPE_SEMPLE)) {
+            SetPlanScheduleTimeReqVo reqVo = (SetPlanScheduleTimeReqVo) redisUtils.getObj(DataConstants.OCEAN_AD_SEMPLE_ADPLAN_SCHEDULE_TIME);
+            if (reqVo == null) {
+                reqVo = new SetPlanScheduleTimeReqVo();
+                List<ScheduleTimeListReqVo> list = new ArrayList<>(6);
+                for (int i = 0; i < 7; i++) {
+                    ScheduleTimeListReqVo timeListReqVo = new ScheduleTimeListReqVo();
+                    timeListReqVo.setAfternoon(0L);
+                    timeListReqVo.setForenoon(0L);
+                    list.add(timeListReqVo);
+                }
+                reqVo.setList(list);
+            }
+            return reqVo;
+        } else if (agentType.equals(DataConstants.AGENT_TYPE_YOUJIAZE)) {
+            SetPlanScheduleTimeReqVo reqVo = (SetPlanScheduleTimeReqVo) redisUtils.getObj(DataConstants.OCEAN_AD_YOUJIAZE_ADPLAN_SCHEDULE_TIME);
+            if (reqVo == null) {
+                reqVo = new SetPlanScheduleTimeReqVo();
+                List<ScheduleTimeListReqVo> list = new ArrayList<>(7);
+                for (int i = 0; i < 7; i++) {
+                    ScheduleTimeListReqVo timeListReqVo = new ScheduleTimeListReqVo();
+                    timeListReqVo.setAfternoon(0L);
+                    timeListReqVo.setForenoon(0L);
+                    list.add(timeListReqVo);
+                }
+                reqVo.setList(list);
+            }
+            return reqVo;
+        }
+        return null;
+    }
+}

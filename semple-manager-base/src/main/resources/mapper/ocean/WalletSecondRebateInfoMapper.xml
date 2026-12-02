@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.WalletSecondRebateInfoMapper">
+
+    <sql id="select">
+        t.id,
+        t.cust_id,
+        cust.cust_name,
+        t.agent_id,
+        ai.agent_name,
+        t.wallet_id,
+        s1.wallet_name,
+        t.public_policy,
+        t.public_after,
+        t.private_policy,
+        t.private_after,
+        t.rebate_type_id,
+        rt.rebate_type_name,
+        t.effective_status_code,
+        sdi.dict_item_name effectiveStatusDesc,
+        t.effective_time,
+        t.end_time,
+        su.user_name as create_by,
+        s1.tag
+    </sql>
+
+
+    <select id="queryRebateInfo" resultType="com.semple.manager.base.vo.resp.GetWalletRebateInfoRespVo">
+        select r.`id`                                                                       as id,
+        r.`cust_id`                                                                         as custId,
+        r.`agent_id`                                                                        as agentId,
+        r.`effective_time`                                                                  as effectiveTime,
+        r.`end_time`                                                                        as endTime,
+        r.wallet_id                                                                         as walletId,
+        (select t.rebate_type_name from `rebate_type` as t where t.id = r.`rebate_type_id`) as rebateTypeName,
+        r.`effective_status_code`                                                           as effectiveStatusCode,
+        r.`create_by`                                                                       as createBy,
+        r.`create_time`                                                                     as createTime,
+        r.`private_policy`                                                                  as privatePolicy,
+        r.`private_after`                                                                   as privateAfter,
+        r.`public_policy`                                                                   as publicPolicy,
+        r.`public_after`                                                                    as publicAfter
+        from `wallet_second_rebate_info` as r
+        where r.`cust_id` = #{custId}
+        and r.`agent_id` = #{agentId}
+        and r.`wallet_id` in
+        <foreach item="id" collection="walletId" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        and r.effective_status_code = 'IN_EFFECTIVE'
+        and r.`deleted` = 1
+    </select>
+
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.tx.TxWalletRebateInfoRespVo">
+        SELECT
+        <include refid="select"/>
+        FROM wallet_second_rebate_info t
+            LEFT JOIN wallet_second_acct_info s1 on s1.wallet_id= t.wallet_id
+            LEFT JOIN rebate_type rt ON t.rebate_type_id = rt.id
+            LEFT JOIN agent_info ai ON t.agent_id = ai.id
+            LEFT JOIN sys_dict_item sdi ON sdi.dict_type_code = 'EFFECTIVE_STATUS' AND
+                t.effective_status_code = sdi.dict_item_value
+            LEFT JOIN customer_info cust ON t.cust_id = cust.id
+            LEFT JOIN sys_user su ON t.create_by = su.id
+        where t.`deleted` = 1
+        and s1.deleted = 1
+            and t.id in
+            <foreach item="id" collection="ids" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+    </select>
+
+    <select id="findUpdateRebate" resultType="com.semple.manager.base.vo.resp.tx.TxWalletRebateInfoRespVo">
+        select
+            t.id as id,
+            t.cust_id as custId,
+            cust.cust_name as custName,
+            s1.wallet_id,
+            s1.wallet_name,
+            t.agent_id as agentId,
+            ai.agent_name as agentName,
+            t.public_policy,
+            t.public_after,
+            t.private_policy,
+            t.private_after,
+            t.rebate_type_id as rebateTypeId,
+            rt.rebate_type_name as rebateTypeName,
+            t.effective_status_code,
+            t.effective_time,
+            t.end_time,
+            su.user_name as createBy,
+            s1.tag
+        from
+            (select * from wallet_second_rebate_info where effective_status_code in('IN_EFFECTIVE','PENDING_EFFECTIVE')) as t
+                left join wallet_second_acct_info s1 on s1.wallet_id = t.wallet_id
+                left join rebate_type rt on rt.id = t.rebate_type_id
+                left join customer_info cust on cust.id = t.cust_id
+                left join agent_info ai on ai.id = t.agent_id
+                left join sys_user su on su.id = t.create_by
+        WHERE t.deleted = 1
+        and s1.deleted=1
+        and ai.corporate_id = #{param.corporateId}
+        <if test="param != null">
+            <if test="param.agentId != null">
+                and t.agent_id = #{param.agentId}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id = #{param.custId}
+            </if>
+            <if test="param.id != null">
+                and t.id = #{param.id}
+            </if>
+            <if test="param.walletName != null and param.walletName != ''">
+                and (s1.wallet_name like concat('%',#{param.walletName},'%') or s1.wallet_id like concat('%',#{param.walletName},'%'))
+            </if>
+        </if>
+    </select>
+
+    <select id="findGroupByEffectiveStatusCount" resultType="com.semple.manager.base.vo.resp.QueryRebateEffectiveStatusCountRespVo">
+        select
+        count(1) as total, t.effective_status_code as effectiveStatusCode
+        from
+        wallet_second_rebate_info t
+        left join customer_info as cust on t.cust_id = cust.id
+        LEFT JOIN agent_info ai ON t.agent_id = ai.id
+        where t.deleted = 1
+          and ai.corporate_id = #{param.corporateId}
+        <if test="param != null">
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id = #{param.custId}
+            </if>
+            <if test="param.id != null">
+                and t.id = #{param.id}
+            </if>
+        </if>
+        group by t.effective_status_code
+    </select>
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.tx.TxWalletRebateInfoRespVo">
+        SELECT
+        <include refid="select" />
+        FROM wallet_second_rebate_info t
+            LEFT JOIN wallet_second_acct_info s1 on s1.wallet_id= t.wallet_id
+            LEFT JOIN rebate_type rt ON t.rebate_type_id = rt.id
+            LEFT JOIN agent_info ai ON t.agent_id = ai.id
+            LEFT JOIN sys_dict_item sdi ON sdi.dict_type_code = 'EFFECTIVE_STATUS' AND
+            t.effective_status_code = sdi.dict_item_value
+            LEFT JOIN customer_info cust ON t.cust_id = cust.id
+            LEFT JOIN sys_user su ON t.create_by = su.id
+        WHERE t.deleted = 1
+        and s1.deleted = 1
+            and ai.corporate_id = #{param.corporateId}
+            <if test="param != null">
+                <if test="param.custId != null and param.custId != ''">
+                    and t.cust_id = #{param.custId}
+                </if>
+                <if test="param.effectiveStatus != null and param.effectiveStatus != ''">
+                    and t.effective_status_code = #{param.effectiveStatus}
+                </if>
+                <if test="param.rePointId != null">
+                    and t.id = #{param.rePointId}
+                </if>
+            </if>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <select id="findByInEffect" resultType="com.semple.manager.base.bean.tx.TxWalletRebateInfo">
+        SELECT * FROM wallet_second_rebate_info WHERE wallet_id=#{walletId} and effective_status_code in('IN_EFFECTIVE','PENDING_EFFECTIVE') and deleted=1
+    </select>
+
+</mapper>

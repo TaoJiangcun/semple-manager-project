@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.tx.TxWalletRebateUpdateApprovalMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.tx.QueryTxWalletRebateUpdateApprovalRespVo">
+        SELECT
+            t.id,
+            t.applicant_id,
+            t.wallet_names,
+            applicantId.user_name applicantName,
+            t.effective_time,
+            t.approval_code,
+            t.approval_status_code,
+            approvalStatus.dict_item_name approvalStatusDesc,
+            t.public_policy,
+            t.public_after,
+            t.private_policy,
+            t.private_after,
+            t.create_time as createTime
+        FROM tx_wallet_rebate_update_approval t
+        LEFT JOIN tx_wallet_rebate_update_approval_detail twruad ON twruad.tx_wallet_rebate_update_approval_id = t.id
+        LEFT JOIN tx_wallet_info twi  ON twi.id = twruad.tx_wallet_rebate_info_id
+        LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_type_code='APPROVAL_STATUS' AND approvalStatus.dict_item_value = t.approval_status_code
+        LEFT JOIN sys_user applicantId ON applicantId.id = t.applicant_id
+        WHERE t.deleted = 1
+        <if test="corporateId != null">
+            AND t.corporate_id = #{corporateId}
+        </if>
+        <if test="approvalStatusCode != null">
+            AND t.approval_status_code = #{approvalStatusCode}
+        </if>
+        <if test="applicantId != null">
+            AND t.applicant_id = #{applicantId}
+        </if>
+    </select>
+    <select id="findByPendingApproval" resultType="com.semple.manager.base.bean.tx.TxWalletRebateUpdateApproval">
+        SELECT s2.* FROM tx_wallet_rebate_update_approval_detail t
+                             LEFT JOIN tx_wallet_rebate_info s1 ON s1.id = t.tx_wallet_rebate_info_id
+                             LEFT JOIN tx_wallet_rebate_update_approval s2 ON s2.id = t.tx_wallet_rebate_update_approval_id
+        WHERE s1.wallet_id=#{walletId} and s2.deleted=1 and s2.approval_status_code='PENDING_APPROVAL';
+    </select>
+</mapper>

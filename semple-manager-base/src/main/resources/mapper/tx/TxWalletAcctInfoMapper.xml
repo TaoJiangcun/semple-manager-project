@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.tx.TxWalletAcctInfoMapper">
+
+
+
+    <select id="queryByWalletIds" resultType="com.semple.manager.base.vo.resp.GetWalletInfoRespVo">
+        SELECT  w.id,
+        w.cust_id as custId,
+        w.wallet_id as walletId,
+        w.wallet_name as walletName,
+        w.`agent_id` as agentId,
+        (SELECT a.agent_name FROM agent_info AS a WHERE a.`id` = w.`agent_id`) AS agentName
+        from tx_wallet_info as w
+        where w.deleted = 1
+        and w.wallet_id in
+        <foreach item="id" collection="list" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.tx.QueryTxWalletAcctInfoRespVo">
+        SELECT
+            twai.id,
+            twi.wallet_id,
+            twi.wallet_name,
+            twi.cust_id custId,
+            ci.cust_name custName,
+            su.user_name responsName,
+            sd.dept_name deptName,
+            twai.account_id,
+            twai.account_name,
+            twi.tx_agent_name,
+            twai.tx_industry_name,
+            twi.tx_agent_name,
+            rt.rebate_type_name rebateTypeName,
+            twri.public_policy,
+            twri.public_after,
+            twri.private_policy,
+            twri.private_after
+        FROM tx_wallet_acct_info twai LEFT JOIN tx_wallet_info twi ON twai.associated_wallet_id = twi.id
+        LEFT JOIN  agent_info ai ON ai.id = twi.agent_id
+        LEFT JOIN customer_info ci ON twi.cust_id = ci.id
+        LEFT JOIN sys_user su ON su.id = ci.respons_id
+        LEFT JOIN (SELECT * FROM tx_wallet_rebate_info s1 where s1.deleted=1 and s1.effective_time&lt;=NOW() and s1.end_time is null ) twri ON twri.wallet_id=twi.wallet_id
+        LEFT JOIN rebate_type rt on rt.id = twri.rebate_type_id
+        LEFT JOIN sys_dept sd ON sd.id = su.dept_id
+        WHERE twai.deleted=1
+          <if test="corporateId != null">
+              and ai.corporate_id = #{corporateId}
+          </if>
+        <if test="associatedWalletIds != null and associatedWalletIds.size()>0">
+            and twai.associated_wallet_id in
+                <foreach item="id" collection="associatedWalletIds" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+        </if>
+        ORDER BY twai.id DESC
+    </select>
+</mapper>

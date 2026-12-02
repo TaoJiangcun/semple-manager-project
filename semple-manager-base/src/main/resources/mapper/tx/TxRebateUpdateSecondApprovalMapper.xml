@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.tx.TxRebateUpdateSecondApprovalMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryTxUpdateRebateApprovalRespVo">
+        SELECT
+        tra.id,
+        su.user_name createName,
+        tra.effective_time,
+        tra.approval_code,
+        tra.approval_status_code,
+        sdi.dict_item_name approvalStatusDesc,
+        tra.public_policy,
+        tra.public_after,
+        tra.private_policy,
+        tra.private_after,
+        tra.create_time
+        FROM tx_rebate_update_second_approval tra
+        LEFT JOIN sys_user su ON su.id=tra.create_by
+        LEFT JOIN sys_dict_item sdi ON  sdi.dict_type_code = 'APPROVAL_STATUS' AND  sdi.dict_item_value=tra.approval_status_code
+        WHERE tra.deleted=1 and tra.corporate_id=#{corporateId}
+        <if test="approvalStatusCode != null">
+            AND tra.approval_status_code= #{approvalStatusCode}
+        </if>
+        <if test="createBy != null">
+            AND tra.create_by= #{createBy}
+        </if>
+        ORDER BY tra.id DESC
+    </select>
+    <select id="findUpdateRebateInfoById" resultType="com.semple.manager.base.vo.resp.QueryTxRebateSecondInfoRespVo">
+        SELECT
+        tri.id, rt.rebate_type_name rebateTypeDesc, tri.public_policy, tri.public_after, tri.private_policy, tri.private_after, ai.agent_name,tici.industry_class_name
+        FROM tx_rebate_update_second_approval_detail t
+        LEFT JOIN tx_rebate_second_info tri ON tri.id=t.rebate_info_id
+        LEFT JOIN tx_industry_class_info tici ON tici.id=tri.industry_class_id
+        LEFT JOIN rebate_type rt ON rt.id=tri.rebate_type_id
+        LEFT JOIN agent_info ai ON ai.id=tri.agent_id
+        WHERE t.deleted=1
+        <if test="id != null">
+            AND t.rebate_update_approval_id= #{id}
+        </if>
+        ORDER BY tri.id DESC
+    </select>
+</mapper>

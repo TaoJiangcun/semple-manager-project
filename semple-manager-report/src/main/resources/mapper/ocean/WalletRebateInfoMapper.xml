@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.report.mapper.ocean.WalletRebateInfoMapper">
+
+    <select id="listRecord" resultType="com.semple.manager.report.bean.ocean.WalletRebateInfo">
+        SELECT
+            wallet_id,
+            agent_id,
+            rebate_type_id,
+            public_policy,
+            public_after,
+            private_policy,
+            private_after,
+            effective_time,
+            end_time
+        FROM
+            wallet_rebate_info
+        WHERE
+            deleted = 1
+            AND EXISTS (SELECT 1 FROM agent_info a WHERE a.id = wallet_rebate_info.agent_id AND a.corporate_id = #{corporateId} AND a.deleted = 1)
+            AND effective_status_code IN ( 'IN_EFFECTIVE', 'EXPIRED_EFFECTIVE' )
+            AND wallet_id IN
+            <foreach collection="walletIds" item="walletId" index="index" open="(" close=")" separator=",">
+                #{walletId}
+            </foreach>
+            and effective_time <![CDATA[<=]]> #{endTime} and
+            (end_time <![CDATA[>=]]> #{startTime} or end_time is null)
+        order by effective_time ASC
+    </select>
+
+</mapper>

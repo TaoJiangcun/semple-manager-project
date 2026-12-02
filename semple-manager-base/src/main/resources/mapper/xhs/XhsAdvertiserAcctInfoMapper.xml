@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsAdvertiserAcctInfoMapper">
+    <select id="findNotInAdAcctSubAdvertiserId" resultType="java.lang.String">
+        SELECT account FROM (
+        <foreach item='subAdvertiserId' index='index' collection="subAdvertiserIds" open='' separator=' UNION ALL' close=''>
+            SELECT #{subAdvertiserId} AS account
+        </foreach>
+        )AS temp WHERE account NOT IN (
+        SELECT t.sub_advertiser_id FROM xhs_advertiser_acct_info t LEFT JOIN agent_info s1 on s1.id=t.agent_id where s1.corporate_id = #{corporateId} and t.deleted=1
+        )
+    </select>
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsAdvertiserAcctInfoRespVo">
+        SELECT
+        t.id,
+        t.sub_advertiser_id subAdvertiserId,
+        t.sub_advertiser_name subAdvertiserName,
+        t.cust_id custId,
+        s1.cust_name custName,
+        s2.user_name responsName,
+        s3.dept_name responsDept,
+        t.campaign_account_id campaignAccountId,
+        t.brand_advertiser brandAdvertiser,
+        t.open_subject openSubject,
+        t.account_industry accountIndustry,
+        t.email email,
+        t.operation_type,
+        t.agent_id agentId,
+        s5.agent_name agentName,
+        t.open_time openTime,
+        t.`status` as status,
+        s7.rebate_type_name  rebateTypeName,
+        s6.public_policy publicPolicy,
+        s6.public_after publicAfter,
+        s6.private_policy privatePolicy,
+        s6.private_after privateAfter,
+        s4.user_name createdBy,
+        t.create_time createdTime
+        FROM xhs_advertiser_acct_info t
+        LEFT JOIN customer_info s1 ON s1.id = t.cust_id
+        LEFT JOIN sys_user s2 ON s2.id = s1.respons_id
+        LEFT JOIN sys_dept s3 ON s3.id = s2.dept_id
+        LEFT JOIN  sys_user s4 ON s4.id = t.create_by
+        LEFT JOIN agent_info s5 ON  s5.id = t.agent_id
+        LEFT JOIN xhs_rebate_info s6 ON s6.advertiser_acct_info_id = t.id and s6.cust_id =  t.cust_id and s6.deleted=1 and s6.effective_status_code='IN_EFFECTIVE'
+        LEFT JOIN rebate_type s7 ON s7.id = s6.rebate_type
+        WHERE t.deleted=1
+            <if test="custId != null and custId != ''">
+                AND t.cust_id = #{custId}
+            </if>
+            <if test="subAdvertiserName != null and subAdvertiserName != ''">
+                AND (t.sub_advertiser_name LIKE CONCAT('%',#{subAdvertiserName},'%') or t.sub_advertiser_id = #{subAdvertiserName} or t.campaign_account_id = #{subAdvertiserName} )
+            </if>
+            <if test="corporateId != null">
+                AND s1.`corporate_id`=#{corporateId}
+            </if>
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="findNotInAdvertiserAcctInfoIdByCustId" resultType="java.lang.String">
+        SELECT account FROM (
+                <foreach item='advertiserAcctInfoId' index='index' collection="advertiserAcctInfoIds" open='' separator=' UNION ALL ' close=''>
+                  SELECT  #{advertiserAcctInfoId} AS account
+                </foreach>
+            )AS temp
+                       WHERE
+                           account NOT IN (
+        SELECT t.id FROM xhs_advertiser_acct_info t LEFT JOIN agent_info s1 on s1.id=t.agent_id where s1.corporate_id = #{corporateId} and t.cust_id = #{custId} and t.deleted=1
+                                                                                                               )
+    </select>
+    <select id="findBySubAdvertiserIds" resultType="com.semple.manager.base.bean.xhs.XhsAdvertiserAcctInfo">
+        SELECT * FROM xhs_advertiser_acct_info where deleted=1 and sub_advertiser_id in
+        <foreach item='subAdvertiserId' index='index' collection="subAdvertiserIds" open='(' separator=',' close=')'>
+            #{subAdvertiserId}
+        </foreach>
+    </select>
+    <select id="findBySubAdvertiserId" resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsAdvertiserAcctInfoRespVo">
+        SELECT
+        t.id,
+        t.sub_advertiser_id subAdvertiserId,
+        t.sub_advertiser_name subAdvertiserName,
+        t.cust_id custId,
+        s1.cust_name custName,
+        s2.user_name responsName,
+        s3.dept_name responsDept,
+        t.campaign_account_id campaignAccountId,
+        t.brand_advertiser brandAdvertiser,
+        t.open_subject openSubject,
+        t.account_industry accountIndustry,
+        t.email email,
+        t.operation_type,
+        t.agent_id agentId,
+        s5.agent_name agentName,
+        t.open_time openTime,
+        t.`status` as status,
+        s4.user_name createdBy,
+        t.create_time createdTime
+        FROM xhs_advertiser_acct_info t
+        LEFT JOIN customer_info s1 ON s1.id = t.cust_id
+        LEFT JOIN sys_user s2 ON s2.id = s1.respons_id
+        LEFT JOIN sys_dept s3 ON s3.id = s2.dept_id
+        LEFT JOIN  sys_user s4 ON s4.id = t.create_by
+        LEFT JOIN agent_info s5 ON  s5.id = t.agent_id
+        WHERE t.deleted=1 and t.sub_advertiser_id = #{subAdvertiserId}
+        ORDER BY t.create_time DESC limit 1
+    </select>
+
+    <select id="queryByCampaignAccountId" resultType="com.semple.manager.base.vo.resp.xhs.GetXhsAdvertiserInfoRespVo">
+        SELECT
+        adv.id as id,
+        adv.`cust_id` as custId,
+        adv.`sub_advertiser_name` as subAdvertiserName,
+        adv.`open_subject` as openSubject,
+        adv.`sub_advertiser_id` as subAdvertiserId,
+        adv.`campaign_account_id` as campaignAccountId,
+        adv.`agent_id` as agentId,
+        adv.`status` as status,
+        adv.`email` as email,
+        s1.agent_name  AS agentName,
+        s1.agent_type as agentType,
+        (select u.open_user_id from `sys_user` AS u where u.`id` =s1.respon_id) as agentResponId
+        FROM `xhs_advertiser_acct_info` AS adv
+        LEFT JOIN agent_info s1 on s1.id = adv.agent_id
+        WHERE adv.`deleted` = 1
+        <if test="accountIds != null and accountIds.size() > 0">
+           and (adv.`campaign_account_id` in
+            <foreach item="accountId" collection="accountIds" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+            or adv.`sub_advertiser_id` in
+            <foreach item="accountId" collection="accountIds" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>)
+        </if>
+    </select>
+    <select id="querySubAdvertiserIds" resultType="java.lang.String">
+        select sub_advertiser_id
+        from xhs_advertiser_acct_info t
+        where t.deleted = 1
+    </select>
+
+
+    <select id="queryAllAdv" resultType="com.semple.manager.base.vo.req.QueryAllAdvAcctReqVo">
+        select
+        ad.sub_advertiser_name as advertiserName,
+        ad.sub_advertiser_id as advertiserId
+        from xhs_advertiser_acct_info as ad
+        inner join customer_info as c on (ad.cust_id = c.`id`)
+        where ad.deleted = 1 and c.`deleted` = 1
+        <if test="agents != null and agents.size() > 0">
+            AND ad.`agent_id` IN
+            <foreach collection="agents" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        <if test="custId != null and custId != ''">
+            AND ad.cust_id = #{custId}
+        </if>
+    </select>
+
+</mapper>

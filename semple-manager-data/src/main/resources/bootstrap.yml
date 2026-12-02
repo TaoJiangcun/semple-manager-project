@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: semple-manager-data
+  profiles:
+    active: test
+  config:
+    import:
+      - optional:nacos:${spring.application.name}?group=${spring.cloud.nacos.config.group}&namespace=${spring.cloud.nacos.config.namespace}
+      - optional:nacos:common?group=${spring.cloud.nacos.config.group}&namespace=${spring.cloud.nacos.config.namespace}
+  cloud:
+    nacos:
+      config:
+        server-addr: ${NACOS_HOST:172.16.0.174}:${NACOS_PORT:8848}
+        namespace: ${NACOS_NAMESPACE:pro}
+#        server-addr: ${NACOS_HOST:10.1.3.34}:${NACOS_PORT:8848}
+#        namespace: semple_test
+        group: semple_manager
+        user-name: nacos
+        password: ${NACOS_CONFIG_PASSWORD}
+        file-extension: yml
+        encoding: UTF-8
+        import-check:
+          enabled: false
+      discovery:
+        server-addr: ${NACOS_HOST:172.16.0.174}:${NACOS_PORT:8848}
+#        server-addr: ${NACOS_HOST:10.1.3.34}:${NACOS_PORT:8848}
+        namespace: ${spring.cloud.nacos.config.namespace}
+        group: ${spring.cloud.nacos.config.group}

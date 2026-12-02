@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.SysDictTypeMapper">
+
+    <resultMap id="BaseResultMap" type="com.semple.manager.base.vo.resp.SysDictTypeRespVo">
+        <result column="dict_type_id" property="dictTypeId" jdbcType="BIGINT"/>
+        <result column="dict_type_name" property="dictTypeName" jdbcType="VARCHAR"/>
+        <result column="dict_type_code" property="dictTypeCode" jdbcType="VARCHAR"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+        <result column="create_by" property="createBy" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_by" property="updateBy" jdbcType="VARCHAR"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <resultMap id="ResultMap" type="com.semple.manager.base.bean.ocean.SysDictType">
+        <result column="dict_type_id" property="dictTypeId" jdbcType="BIGINT"/>
+        <result column="dict_type_name" property="dictTypeName" jdbcType="VARCHAR"/>
+        <result column="dict_type_code" property="dictTypeCode" jdbcType="VARCHAR"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+        <result column="create_by" property="createBy" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_by" property="updateBy" jdbcType="VARCHAR"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        dict_type_id, dict_type_name, dict_type_code, deleted, remark, create_by, create_time, update_by, update_time
+    </sql>
+
+    <select id="querySysDictType" parameterType="com.semple.manager.base.bean.ocean.SysDictType" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_dict_type
+        <where>
+            <if test="dictTypeId != null">
+                or dict_type_id = #{ dictTypeId}
+            </if>
+            <if test="dictTypeName != null and dictTypeName != ''">
+                or dict_type_name = #{ dictTypeName}
+            </if>
+            <if test="dictTypeCode != null and dictTypeCode != ''">
+                or dict_type_code = #{ dictTypeCode}
+            </if>
+        </where>
+    </select>
+
+    <select id="querySysDictTypeList" parameterType="com.semple.manager.base.bean.ocean.SysDictType" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_dict_type
+        <where>
+            <if test="sysDictType.dictTypeId != null">
+                and dict_type_id = #{sysDictType.dictTypeId}
+            </if>
+            <if test="sysDictType.dictTypeName != null and sysDictType.dictTypeName != ''">
+                and dict_type_name = #{ sysDictType.dictTypeName}
+            </if>
+            <if test="sysDictType.dictTypeCode != null and sysDictType.dictTypeCode != ''">
+                and dict_type_code = #{ sysDictType.dictTypeCode}
+            </if>
+            <if test="sysDictType.deleted != null">
+                and deleted = #{ deleted}
+            </if>
+            <if test="sysDictType.remark != null and sysDictType.remark != ''">
+                and remark = #{ sysDictType.remark}
+            </if>
+        </where>
+        order by dict_type_code asc
+    </select>
+
+    <insert id="saveSysDictType" parameterType="com.semple.manager.base.bean.ocean.SysDictType">
+        insert into sys_dict_type
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="dictTypeId != null">
+                dict_type_id,
+            </if>
+            <if test="dictTypeName != null and dictTypeName != ''">
+                dict_type_name,
+            </if>
+            <if test="dictTypeCode != null and dictTypeCode != ''">
+                dict_type_code,
+            </if>
+            <if test="deleted != null">
+                deleted,
+            </if>
+            <if test="remark != null and remark != ''">
+                remark,
+            </if>
+            <if test="createBy != null and createBy != ''">
+                create_by,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                update_by,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="dictTypeId != null">
+                #{ dictTypeId,jdbcType=BIGINT },
+            </if>
+            <if test="dictTypeName != null and dictTypeName != ''">
+                #{ dictTypeName,jdbcType=VARCHAR },
+            </if>
+            <if test="dictTypeCode != null and dictTypeCode != ''">
+                #{ dictTypeCode,jdbcType=VARCHAR },
+            </if>
+            <if test="deleted != null">
+                #{ deleted,jdbcType=INTEGER },
+            </if>
+            <if test="remark != null and remark != ''">
+                #{ remark,jdbcType=VARCHAR },
+            </if>
+            <if test="createBy != null and createBy != ''">
+                #{ createBy,jdbcType=VARCHAR },
+            </if>
+            <if test="createTime != null">
+                #{ createTime,jdbcType=TIMESTAMP },
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                #{ updateBy,jdbcType=VARCHAR },
+            </if>
+            <if test="updateTime != null">
+                #{ updateTime,jdbcType=TIMESTAMP },
+            </if>
+        </trim>
+    </insert>
+
+    <delete id="deleteSysDictType">
+        delete from sys_dict_type where dict_type_id in
+        <foreach collection="list" item="id" index="index"
+                 open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <update id="updateSysDictType" parameterType="com.semple.manager.base.bean.ocean.SysDictType">
+        update sys_dict_type
+        <set>
+            <if test="dictTypeId != null">
+                dict_type_id = #{ dictTypeId,jdbcType=BIGINT},
+            </if>
+            <if test="dictTypeName != null and dictTypeName != ''">
+                dict_type_name = #{ dictTypeName,jdbcType=VARCHAR},
+            </if>
+            <if test="dictTypeCode != null and dictTypeCode != ''">
+                dict_type_code = #{ dictTypeCode,jdbcType=VARCHAR},
+            </if>
+            <if test="deleted != null">
+                deleted = #{ deleted,jdbcType=INTEGER},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{ remark,jdbcType=VARCHAR},
+            </if>
+            <if test="createBy != null and createBy != ''">
+                create_by = #{ createBy,jdbcType=VARCHAR},
+            </if>
+            <if test="createTime != null">
+                createTime = #{ createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                update_by = #{ updateBy,jdbcType=VARCHAR},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{ updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </set>
+        <where>
+            <if test="dictTypeId != null">
+                and dict_type_id = #{ dictTypeId}
+            </if>
+        </where>
+    </update>
+
+</mapper>

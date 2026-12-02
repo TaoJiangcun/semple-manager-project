@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.WalletSecondTransRecordDetailMapper">
+    <select id="queryPage" resultType="com.semple.manager.base.vo.resp.QueryTransDetailRespVo">
+        select
+        DATE_FORMAT(d.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+        (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+        d.`wallet_id` as advertiserId,
+        d.`wallet_name` as advertiserName,
+        d.`amount`,
+        d.`rebate_policy` as rebatePolicy,
+        d.`rebate_type_name` as rebateTypeName,
+        d.`rebate_amount` as rebateAmount,
+        d.cust_id as custId,
+        d.customer_reserve_id as customerReserveId,
+        d.`agent_name` as agentName,
+        d.`tran_out_id` as tranOutId
+        from `wallet_second_trans_record_detail` as d
+        left join wallet_second_trans_record as t on d.tran_id = t.id
+        left join customer_info xci on d.cust_id = xci.id
+        where d.`deleted` = 1 and t.`deleted` = 1
+        <if test="param != null">
+            <if test="param.agentId != null">
+                AND t.`agent_id` =#{param.agentId}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id = #{param.custId}
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and t.tran_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.tranInfo != null and param.tranInfo != ''">
+                and (t.tran_wallet_id like concat('%',#{param.tranInfo},'%')
+                or t.tran_wallet_name like concat('%',#{param.tranInfo},'%'))
+            </if>
+            <if test="param.corporateId != null">
+                AND xci.`corporate_id` =#{param.corporateId}
+            </if>
+            <if test="param.id != null">
+                AND t.`id` like concat('%',#{param.id},'%')
+            </if>
+        </if>
+        order by t.tran_time desc
+    </select>
+</mapper>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.payrecord.mapper.CustomerPayAcctMapper">
+
+
+    <select id="getByNameAndNum" resultType="com.semple.manager.payrecord.bean.CustomerPayAcct">
+         SELECT
+             DISTINCT
+             p.name,
+             p.bank_no as bankNo
+         from customer_pay_acct as p where p.name = #{payAccountName}  AND (p.bank_no = #{payAccount} or  RIGHT(p.bank_no, 4) =  #{payAccount})  and  p.deleted = 1
+    </select>
+</mapper>

@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.TransRecordMapper">
+
+
+
+    <select id="queryByAdvId" resultType="com.semple.manager.base.vo.resp.GetAdvRechargeRespVo" parameterType="java.lang.Long">
+        SELECT
+            d.id,
+            d.cust_id as custId,
+            d.agent_id as agentId,
+            d.agent_name as agentName,
+            d.acct_type_name as acctTypeName,
+            d.acct_type_id as acctTypeId,
+            d.trans_no as transNo,
+            t.tran_voucher as tranVoucher,
+            d.amount as amount,
+            d.rebate_amount as rebateAmount,
+            d.customer_reserve_id as customerReserveId,
+            (select c.name FROM `customer_reserve_acct` AS c where c.id =  d.customer_reserve_id and c.`deleted` = 1) as customerReserveName,
+            t.tran_in_adv_id as tranInAdvId,
+            t.tran_in_adv_name as tranInAdvName,
+            t.tran_out_adv_id as tranOutAdvId,
+            t.tran_out_adv_name as tranOutAdvName,
+            d.rebate_policy as rebatePolicy,
+            d.rebate_type_name as  rebateTypeName,
+            t.tran_time as tranTime,
+            d.industry_class_name as industryClassName,
+            d.industry_class_id as industryClassId,
+            d.system_tag_name as systemTagName,
+            d.system_tag_id as systemTagId,
+            ifnull((select sum(pd.amount) from trans_record_detail as pd where pd.deleted = 1 and pd.tran_out_id = d.trans_no and  pd.advertiser_id  = #{tranInAdvId}),0) as refundAmount
+        FROM
+            trans_record_detail AS d
+                LEFT JOIN trans_record AS t ON (d.tran_id = t.id)
+        WHERE
+            d.advertiser_id = #{tranInAdvId}
+          AND d.agent_id = #{agentId}
+          AND d.tran_type = 1
+          AND d.deleted = 1
+          AND d.amount > IFNULL((
+                                    SELECT SUM(pd.amount)
+                                    FROM trans_record_detail AS pd
+                                    WHERE pd.deleted = 1 and pd.tran_out_id = d.trans_no AND pd.advertiser_id = #{tranInAdvId}
+                                ), 0)
+          AND d.customer_reserve_id = (
+            SELECT d2.customer_reserve_id
+            FROM trans_record_detail AS d2
+                     LEFT JOIN trans_record AS t2 ON (d2.tran_id = t2.id)
+            WHERE
+                d2.advertiser_id = #{tranInAdvId}
+              AND d2.agent_id = #{agentId}
+              AND d2.tran_type = 1
+              AND d2.deleted = 1
+              AND d2.amount > IFNULL((
+                                         SELECT SUM(pd2.amount)
+                                         FROM trans_record_detail AS pd2
+                                         WHERE pd2.deleted = 1 and pd2.tran_out_id = d2.trans_no AND pd2.advertiser_id = #{tranInAdvId}
+                                     ), 0)
+            ORDER BY d2.tran_time DESC
+            LIMIT 1
+            )
+        ORDER BY d.tran_time DESC
+    </select>
+
+
+
+
+    <select id="queryRechargeList" resultType="com.semple.manager.base.vo.resp.QueryRechargeListRespVo">
+        SELECT
+            d.id,
+            d.cust_id as custId,
+            (select u.cust_name from customer_info as u where u.id = d.cust_id and u.deleted =1) as custName,
+            d.acct_type_id as acctTypeId,
+            d.trans_no as transNo,
+            d.amount as amount,
+            d.rebate_amount as rebateAmount,
+            d.customer_reserve_id as customerReserveId,
+            (select c.name FROM `customer_reserve_acct` AS c where c.id =  d.customer_reserve_id and c.`deleted` = 1) as customerReserveName,
+            d.advertiser_id as advertiserId,
+            d.advertiser_name as advertiserName,
+            d.rebate_policy as rebatePolicy,
+            d.rebate_type_name as  rebateTypeName,
+            DATE_FORMAT(d.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+            ifnull((select sum(pd.amount) from trans_record_detail as pd where pd.deleted = 1 and pd.tran_out_id = d.trans_no and  pd.advertiser_id  = #{advertiserId}),0) as refundAmount
+        FROM
+            trans_record_detail AS d
+                LEFT JOIN trans_record AS t ON (d.tran_id = t.id)
+        WHERE
+            d.advertiser_id = #{advertiserId}
+          AND d.cust_id = #{custId}
+          AND d.customer_reserve_id = #{customerReserveId}
+          AND d.tran_type = 1
+          AND d.deleted = 1
+          AND d.amount > IFNULL((
+                                    SELECT SUM(pd.amount)
+                                    FROM trans_record_detail AS pd
+                                    WHERE pd.deleted = 1 and pd.tran_out_id = d.trans_no AND pd.advertiser_id = #{advertiserId}
+                                ), 0)
+          AND d.customer_reserve_id = (
+            SELECT d2.customer_reserve_id
+            FROM trans_record_detail AS d2
+                     LEFT JOIN trans_record AS t2 ON (d2.tran_id = t2.id)
+            WHERE
+                d2.advertiser_id = #{advertiserId}
+              AND d2.cust_id = #{custId}
+              AND d2.customer_reserve_id = #{customerReserveId}
+              AND d2.tran_type = 1
+              AND d2.deleted = 1
+              AND d2.amount > IFNULL((
+                                         SELECT SUM(pd2.amount)
+                                         FROM trans_record_detail AS pd2
+                                         WHERE pd2.deleted = 1 and pd2.tran_out_id = d2.trans_no AND pd2.advertiser_id = #{advertiserId}
+                                     ), 0)
+            ORDER BY d2.tran_time DESC
+            LIMIT 1
+            )
+        ORDER BY d.tran_time DESC
+    </select>
+
+
+    <select id="getRefundAmount" resultType="com.semple.manager.base.vo.resp.GetAdvRechargeRespVo" parameterType="java.lang.Long">
+            SELECT
+                d.id,
+                d.cust_id as custId,
+                d.agent_id as agentId,
+                d.agent_name as agentName,
+                d.acct_type_name as acctTypeName,
+                d.acct_type_id as acctTypeId,
+                d.trans_no as transNo,
+                t.tran_voucher as tranVoucher,
+                d.amount as amount,
+                d.rebate_amount as rebateAmount,
+                d.customer_reserve_id as customerReserveId,
+                (select c.name FROM `customer_reserve_acct` AS c where c.id =  d.customer_reserve_id and c.`deleted` = 1) as customerReserveName,
+                t.tran_in_adv_id as tranInAdvId,
+                t.tran_in_adv_name as tranInAdvName,
+                t.tran_out_adv_id as tranOutAdvId,
+                t.tran_out_adv_name as tranOutAdvName,
+                d.rebate_policy as rebatePolicy,
+                d.rebate_type_name as  rebateTypeName,
+                t.tran_time as tranTime,
+                d.industry_class_name as industryClassName,
+                d.industry_class_id as industryClassId,
+                d.system_tag_name as systemTagName,
+                d.system_tag_id as systemTagId,
+                ifnull((select sum(pd.amount) from trans_record_detail as pd where pd.deleted = 1 and pd.tran_out_id = d.trans_no and  pd.advertiser_id  = t.tran_in_adv_id),0) as refundAmount
+            FROM
+            trans_record_detail AS d
+            LEFT JOIN trans_record AS t ON (d.tran_id = t.id)  where d.id in
+           <foreach collection="ids" item="item" open="(" close=")" separator=",">
+               #{item}
+           </foreach>
+    </select>
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryTransRecordRespVo" parameterType="com.semple.manager.base.vo.req.QueryTransRecordListReqVo">
+        SELECT
+            t.id,
+            (CASE t.`tran_type` WHEN 1 THEN '充值' WHEN 2 THEN '退款' WHEN 3 THEN '转账' ELSE '' END) AS tranType,
+            t.`tran_out_adv_id` AS tranOutAdvId,
+            t.`tran_out_adv_name` AS tranOutAdvName,
+            t.`tran_in_adv_id` AS tranInAdvId,
+            t.`tran_in_adv_name` AS tranInAdvName,
+            t.`amount`,
+            t.rebate_amount AS rebateAmount,
+            t.`cust_id` AS custId,
+            t.`acct_type_name` AS acctTypeClassName,
+            t.acct_id AS acctId,
+            t.truth_Amount as truthAmount,
+            t.`tran_voucher` AS tranVoucher,
+            t.`tran_status` AS tranStatus,
+            DATE_FORMAT(t.`tran_time`,'%Y-%m-%d %H:%i:%S') AS tranTime,
+            t.trans_no AS transNo,
+            t.reason,
+            t.agent_id agentId,
+            (CASE t.`order_type` WHEN 1 THEN '自动交易' WHEN 2 THEN '手动补录'  ELSE '自动交易' END) AS orderTypeStr,
+            t.deduct_fund_remark AS deductFundRemark
+        FROM `trans_record` AS t
+        WHERE t.`deleted` = 1
+        <if test="queryTransRecordListReqVo.tranStatus != null">
+             and t.`tran_status` = #{queryTransRecordListReqVo.tranStatus}
+        </if>
+        <if test="queryTransRecordListReqVo.tranType != null and queryTransRecordListReqVo.tranType != ''">
+            and t.`tran_type` = #{queryTransRecordListReqVo.tranType}
+        </if>
+        <if test="queryTransRecordListReqVo.tranNo != null and queryTransRecordListReqVo.tranNo != ''">
+            and t.`trans_no` = #{queryTransRecordListReqVo.tranNo}
+        </if>
+        <if test="queryTransRecordListReqVo.tranOutAdvId != null">
+            and t.`tran_out_adv_id` = #{queryTransRecordListReqVo.tranOutAdvId}
+        </if>
+        <if test="queryTransRecordListReqVo.tranInAdvId != null">
+            and t.`tran_in_adv_id` = #{queryTransRecordListReqVo.tranInAdvId}
+        </if>
+        <if test="queryTransRecordListReqVo.tranOutName != null">
+            and t.`tran_out_adv_name` like concat ('%',#{queryTransRecordListReqVo.tranOutName} ,'%')
+        </if>
+        <if test="queryTransRecordListReqVo.tranInName != null">
+            and t.`tran_in_adv_name` like concat ('%',#{queryTransRecordListReqVo.tranInName} ,'%')
+        </if>
+        <if test="queryTransRecordListReqVo.acctTypeClassId != null ">
+            and t.`acct_type_id` = #{queryTransRecordListReqVo.acctTypeClassId}
+        </if>
+        <if test="queryTransRecordListReqVo.orderType != null ">
+            and t.`order_type` = #{queryTransRecordListReqVo.orderType}
+        </if>
+        <if test="queryTransRecordListReqVo.custId != null and  queryTransRecordListReqVo.custId != ''">
+            and t.`cust_id` = #{queryTransRecordListReqVo.custId}
+        </if>
+        <if test="queryTransRecordListReqVo.agentId != null">
+            and t.`agent_id` = #{queryTransRecordListReqVo.agentId}
+        </if>
+        <if test="queryTransRecordListReqVo.tranStartTime != null and  queryTransRecordListReqVo.tranStartTime != ''">
+            and t.`tran_time` <![CDATA[ >= ]]> #{queryTransRecordListReqVo.tranStartTime}
+        </if>
+        <if test="queryTransRecordListReqVo.tranEndTime != null and  queryTransRecordListReqVo.tranEndTime != ''">
+            and t.`tran_time` <![CDATA[ <= ]]> #{queryTransRecordListReqVo.tranEndTime}
+        </if>
+        <if test="queryTransRecordListReqVo.agents != null">
+            AND t.`agent_id` IN
+            <foreach collection="queryTransRecordListReqVo.agents" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        order by t.tran_time desc, t.id DESC
+    </select>
+
+
+
+    <select id="queryAll" resultType="com.semple.manager.base.bean.vo.ExportTransRecordVo" parameterType="com.semple.manager.base.vo.req.QueryTransRecordListReqVo">
+        select
+            (CASE t.`tran_type` WHEN 1 THEN '充值' WHEN 2 THEN '退款' WHEN 3 THEN '转账' ELSE '' END) AS tranType,
+            t.`tran_out_adv_id` as tranOutAdvId,
+            t.`tran_out_adv_name` as tranOutAdvName,
+            t.`tran_in_adv_id` as tranInAdvId,
+            t.`tran_in_adv_name` as tranInAdvName,
+            t.`amount`,
+            t.rebate_amount as rebateAmount,
+            cra.total_amount AS remainAmount,
+            (CASE  t.`tran_capital_type`  WHEN 'PREPAY_GENERAL' THEN '预付-通用'  WHEN  'PREPAY_BIDDING' THEN '预付-竞价' WHEN 'CREDIT_BIDDING' THEN '授信-竞价' WHEN 'CREDIT_GENERAL' THEN '预付-品牌' WHEN 'CREDIT_BRAND' THEN '授信-品牌' ELSE '' END) AS tranCapitalType,
+            t.`cust_id` as custId,
+            c.cust_name  as custName,
+            (SELECT u.user_name FROM `sys_user` AS u WHERE u.id = c.`respons_id`) responsName,
+            t.`acct_type_name` as acctTypeClassName,
+            t.acct_id as acctId,
+            t.`tran_voucher` as tranVoucher,
+            (case t.`tran_status` when 1 then '交易成功' when 2 then '交易失败' when 3 then '交易中' when 4 then '交易部分成功，部分失败' else '' end) as tranStatus,
+            DATE_FORMAT(t.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+            t.trans_no as transNo,
+            t.reason,
+            (CASE t.`order_type` WHEN 1 THEN '自动交易' WHEN 2 THEN '手动补录'  ELSE '自动交易' END) AS orderTypeStr,
+            t.deduct_fund_remark AS deductFundRemark
+        from   `trans_record` as t INNER JOIN  customer_info AS c ON (t.cust_id = c.`id`) left join customer_reserve_acct_tran_detail AS cra ON (t.id=cra.tran_no) where t.`deleted` = 1 and c.`deleted` = 1
+        <if test="queryTransRecordListReqVo.tranStatus != null">
+            and t.`tran_status` = #{queryTransRecordListReqVo.tranStatus}
+        </if>
+        <if test="queryTransRecordListReqVo.tranType != null and queryTransRecordListReqVo.tranType != ''">
+            and t.`tran_type` = #{queryTransRecordListReqVo.tranType}
+        </if>
+        <if test="queryTransRecordListReqVo.tranNo != null and queryTransRecordListReqVo.tranNo != ''">
+            and t.`trans_no` = #{queryTransRecordListReqVo.tranNo}
+        </if>
+        <if test="queryTransRecordListReqVo.tranOutAdvId != null">
+            and t.`tran_out_adv_id` = #{queryTransRecordListReqVo.tranOutAdvId}
+        </if>
+        <if test="queryTransRecordListReqVo.tranInAdvId != null">
+            and t.`tran_in_adv_id` = #{queryTransRecordListReqVo.tranInAdvId}
+        </if>
+        <if test="queryTransRecordListReqVo.tranOutName != null">
+            and t.`tran_out_adv_name` like concat ('%',#{queryTransRecordListReqVo.tranOutName} ,'%')
+        </if>
+        <if test="queryTransRecordListReqVo.tranInName != null">
+            and t.`tran_in_adv_name` like concat ('%',#{queryTransRecordListReqVo.tranInName} ,'%')
+        </if>
+        <if test="queryTransRecordListReqVo.acctTypeClassId != null ">
+            and t.`acct_type_id` = #{queryTransRecordListReqVo.acctTypeClassId}
+        </if>
+        <if test="queryTransRecordListReqVo.orderType != null ">
+            and t.`order_type` = #{queryTransRecordListReqVo.orderType}
+        </if>
+        <if test="queryTransRecordListReqVo.custId != null and  queryTransRecordListReqVo.custId != ''">
+            and t.`cust_id` = #{queryTransRecordListReqVo.custId}
+        </if>
+        <if test="queryTransRecordListReqVo.tranStartTime != null and  queryTransRecordListReqVo.tranStartTime != ''">
+            and t.`tran_time` <![CDATA[ >= ]]> #{queryTransRecordListReqVo.tranStartTime}
+        </if>
+        <if test="queryTransRecordListReqVo.tranEndTime != null and  queryTransRecordListReqVo.tranEndTime != ''">
+            and t.`tran_time` <![CDATA[ <= ]]> #{queryTransRecordListReqVo.tranEndTime}
+        </if>
+        <if test="queryTransRecordListReqVo.corporateId != null">
+            AND c.`corporate_id` = #{queryTransRecordListReqVo.corporateId}
+        </if>
+        order by t.tran_time desc
+    </select>
+
+    <select id="queryMinBuildTimeByCust" resultType="java.util.Date">
+        select min(tran_time) from trans_record where deleted = 1 and cust_id = #{custId}
+    </select>
+
+    <select id="queryMinBuildTimeByCustList" resultType="com.semple.manager.base.vo.resp.ocean.CustMinDateRespVo">
+        select cust_id,min(tran_time) from trans_record where deleted = 1
+        and cust_id in
+        <foreach item="custId" collection="custIds" separator="," close=")" open="(" index="">
+            #{custId}
+        </foreach>
+        GROUP BY cust_id
+    </select>
+
+</mapper>

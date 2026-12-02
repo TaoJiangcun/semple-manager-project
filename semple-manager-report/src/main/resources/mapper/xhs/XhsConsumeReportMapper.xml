@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.report.mapper.xhs.XhsConsumeReportMapper">
+    <insert id="batchInsert">
+        INSERT INTO ${tableName} (`id`,
+        `sub_advertiser_id`,
+        `sub_advertiser_name`,
+        `date_str`,
+        `campaign_account_id`,
+        `open_subject`,
+        `brand_user_id`,
+        `fee`,
+        `corporate_id`)
+        VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.id},
+            #{data.subAdvertiserId},
+            #{data.subAdvertiserName},
+            #{data.dateStr},
+            #{data.campaignAccountId},
+            #{data.openSubject},
+            #{data.brandUserId},
+            #{data.fee},
+            #{data.corporateId}
+            )
+        </foreach>
+    </insert>
+    <update id="updateById">
+        UPDATE ${tableName}
+        SET
+            sub_advertiser_id = #{xhsConsumeReport.subAdvertiserId},
+            sub_advertiser_name = #{xhsConsumeReport.subAdvertiserName},
+            date_str = #{xhsConsumeReport.dateStr},
+            campaign_account_id = #{xhsConsumeReport.campaignAccountId},
+            open_subject = #{xhsConsumeReport.openSubject},
+            brand_user_id = #{xhsConsumeReport.brandUserId},
+            fee = #{xhsConsumeReport.fee},
+            corporate_id = #{xhsConsumeReport.corporateId}
+        WHERE id = #{xhsConsumeReport.id}
+    </update>
+    <delete id="deleteByCorporateAndDay">
+        DELETE FROM ${tableName}
+        WHERE date_str = #{dayStr}
+          AND corporate_id = #{corporateId}
+    </delete>
+    <delete id="deleteByDay">
+        DELETE FROM ${tableName}
+        WHERE date_str = #{dayStr}
+    </delete>
+    <select id="getMaxCreateTimeByDay" resultType="java.util.Date">
+        SELECT MAX(create_time)
+        FROM ${tableName}
+        WHERE date_str = #{dayStr}
+          AND deleted = 1
+    </select>
+    <select id="sumDailyConsume" resultType="java.math.BigDecimal">
+        SELECT SUM(fee) FROM ${tableName} WHERE date_str = #{dayStr} and corporate_id=#{corporateId}
+    </select>
+    <select id="sumDailyConsumeByDay" resultType="java.math.BigDecimal">
+        SELECT SUM(fee) FROM ${tableName} WHERE date_str = #{dayStr}
+    </select>
+    <select id="countCustomersSub" resultType="java.lang.Integer">
+        SELECT count(DISTINCT open_subject) FROM ${tableName} where date_str=#{dayStr} and corporate_id=#{corporateId}
+    </select>
+    <select id="countCustomer3kSub" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT t.open_subject) FROM (
+                SELECT open_subject FROM ${tableName} where date_str=#{dayStr} and corporate_id=#{corporateId} group by open_subject HAVING sum(fee)&gt;=3000
+        ) t
+    </select>
+    <select id="getConsumeReport" resultType="com.semple.manager.report.bean.xhs.XhsConsumeReport">
+        SELECT * FROM ${tableName} where corporate_id=#{corporateId} and date_str=#{dayStr} and deleted=1;
+    </select>
+    <select id="countCustomer1WSub" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT t.open_subject) FROM (
+                                                       SELECT open_subject FROM ${tableName} where date_str=#{dayStr} and corporate_id=#{corporateId} group by open_subject HAVING sum(fee)&gt;=10000
+                                                   ) t
+    </select>
+
+
+    <select id="queryAdvertiserCostAmount" resultType="com.semple.manager.base.vo.resp.ocean.AdvertiserCostRespVo">
+        select
+        t.sub_advertiser_id advertiserId,
+        sum(t.fee) amount
+        from (
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            sub_advertiser_id,
+            fee
+            FROM
+            ${tableName}
+            WHERE
+            deleted = 1
+            AND sub_advertiser_id IN
+            <foreach collection="advertiserIds" item="advertiserId" index="index" open="(" close=")" separator=",">
+                #{advertiserId}
+            </foreach>
+            and date_str between #{start} and #{end}
+        </foreach>
+        ) t group by t.sub_advertiser_id
+    </select>
+
+</mapper>

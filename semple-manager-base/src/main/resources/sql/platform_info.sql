@@ -1,0 +1,3 @@
+INSERT INTO semple_manager.platform_info (id, platform_name, deleted, create_by, create_time, update_by, update_time) VALUES ('126990f23d52971eae7f2c9d37cbb7c6', '快手', 1, '1', '2024-08-05 11:16:06', '1', '2024-08-05 11:16:06');
+INSERT INTO semple_manager.platform_info (id, platform_name, deleted, create_by, create_time, update_by, update_time) VALUES ('7d909806435fb3563202a20de4a973c1', '小红书', 1, '1', '2024-08-05 11:15:46', '1', '2024-08-05 11:15:46');
+INSERT INTO semple_manager.platform_info (id, platform_name, deleted, create_by, create_time, update_by, update_time) VALUES ('d463e4f52522b644bbd6c744236ba575', '巨量引擎', 1, '1', '2024-08-05 11:16:13', '1', '2024-08-05 11:16:13');

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.AccountPenaltyMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryAccountPenaltyRespVo">
+        SELECT
+            t.id,
+            t.id AS recordId,
+            t.approval_status,
+            ci.cust_name,
+            t.advertiser_id,
+            t.advertiser_name,
+            t.consumption_amount,
+            t.penalty_multi,
+            t.rebate_policy,
+            t.fine,
+            COALESCE((SELECT SUM(ryp.penalty_amount) FROM red_yellow_penalty ryp
+                      WHERE ryp.account_penalty_id = t.id AND ryp.approval_status = 3 AND ryp.deleted = 1), 0) AS redYellowPenaltyAmount,
+            t.fine + COALESCE((SELECT SUM(ryp.penalty_amount) FROM red_yellow_penalty ryp
+                      WHERE ryp.account_penalty_id = t.id AND ryp.approval_status = 3 AND ryp.deleted = 1), 0) AS totalFine,
+            cra.name customerReserveAcctName,
+            t.voucher voucherStr,
+            t.remark,
+            su.user_name responsName,
+            sd.dept_name deptName,
+            cu.user_name createName,
+            t.create_time
+        FROM account_penalty t
+        LEFT JOIN customer_reserve_acct cra ON cra.id = t.cust_reserve_acct_id
+        LEFT JOIN customer_info ci ON ci.id = t.cust_id
+        LEFT JOIN sys_user su ON su.id = ci.respons_id
+        LEFT JOIN sys_dept sd ON sd.id= su.dept_id
+        LEFT JOIN sys_user cu ON cu.id= t.create_by
+        <where>
+            <if test="corporateId != null">
+                AND ci.corporate_id = #{corporateId}
+            </if>
+            <if test="approvalStatus != null">
+                AND t.approval_status = #{approvalStatus}
+            </if>
+            <if test="custId != null and custId!=''">
+                AND t.cust_id = #{custId}
+            </if>
+            <if test="id != null and id!=''">
+                AND t.id = #{id}
+            </if>
+            <if test="advertiserName != null">
+                AND (t.advertiser_name LIKE CONCAT('%',#{advertiserName},'%') OR t.advertiser_id =#{advertiserName})
+            </if>
+        </where>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <sql id="redYellowOptionColumns">
+        t.id, t.cust_id, ci.cust_name, su.user_name AS responsName,
+        t.advertiser_id, t.advertiser_name
+    </sql>
+
+    <sql id="redYellowOptionScope">
+        t.deleted = 1 AND ci.deleted = 1 AND ci.corporate_id = #{corporateId}
+        <if test="responsibleIds != null">
+            <choose>
+                <when test="responsibleIds.size() > 0">
+                    AND ci.respons_id IN
+                    <foreach collection="responsibleIds" item="responsibleId" open="(" separator="," close=")">
+                        #{responsibleId}
+                    </foreach>
+                </when>
+                <otherwise>
+                    AND 1 = 0
+                </otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <select id="findRedYellowOptions" resultType="com.semple.manager.base.vo.resp.RedYellowPenaltyAccountOptionRespVo">
+        SELECT <include refid="redYellowOptionColumns"/>
+        FROM account_penalty t
+        INNER JOIN customer_info ci ON ci.id = t.cust_id
+        LEFT JOIN sys_user su ON su.id = ci.respons_id
+        WHERE <include refid="redYellowOptionScope"/>
+        <if test="keyword != null and keyword != ''">
+            AND CAST(t.id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY t.create_time DESC, t.id DESC
+    </select>
+
+    <select id="findRedYellowOption" resultType="com.semple.manager.base.vo.resp.RedYellowPenaltyAccountOptionRespVo">
+        SELECT <include refid="redYellowOptionColumns"/>
+        FROM account_penalty t
+        INNER JOIN customer_info ci ON ci.id = t.cust_id
+        LEFT JOIN sys_user su ON su.id = ci.respons_id
+        WHERE <include refid="redYellowOptionScope"/>
+          AND t.id = #{id}
+    </select>
+</mapper>

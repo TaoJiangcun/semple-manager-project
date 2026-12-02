@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.data.mapper.PlanOptLogMapper">
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO plan_opt_log (
+            adv_id,
+            object_id,
+            object_name,
+            content_title,
+            object_type,
+            content_log,
+            opt_time,
+            operator,
+            operator_name,
+            opt_ip,
+            create_by,
+            create_time,
+            update_time
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.advId},
+            #{data.objectId},
+            #{data.objectName},
+            #{data.contentTitle},
+            #{data.objectType},
+            #{data.contentLog},
+            #{data.optTime},
+            #{data.operator},
+            #{data.operatorName},
+            #{data.optIp},
+            '1',
+            now(),
+            now()
+            )
+        </foreach>
+    </insert>
+
+
+    <delete id="batchDelete" parameterType="List">
+        delete from plan_opt_log where DATE(create_time) = CURDATE() and adv_id in
+          <foreach item="item" collection="list" separator="," open="(" close=")">
+              #{item}
+          </foreach>
+    </delete>
+
+    <select id="getYesterSysIpCount" resultType="Map">
+        select  count(*) as cnt,log.adv_id as advId  from plan_opt_log as log
+         where log.adv_id in
+            <foreach collection="advIds" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+           <if test="platform == 'xhs'">
+               and log.content_title not in ('附身登录','登录','报表下载')
+           </if>
+            <choose>
+                <when test="agentType == 'boxin'">
+                    and (log.opt_ip in
+                         <foreach collection="ips" item="ip" separator="," open="(" close=")">
+                             #{ip}
+                         </foreach>
+                          or log.operator_name in ('598040-婉婷-代理操作',
+                    '595625-丽娟-代理操作',
+                    '688531-何晓君-代理操作',
+                    '748105-罗文秀-代理操作',
+                    '748107-张海宇-代理操作',
+                    '748107-张海宇-代理操作',
+                    '748104-孙华清-代理操作',
+                    '748106-刘星辰-代理操作',
+                    '817033-张家乐-代理操作',
+                    '817034-赵志雄-代理操作',
+                    '810660-李浩洋-代理操作',
+                    '817035-李文杰-代理操作'))
+                </when>
+                <otherwise>
+                    and log.opt_ip in
+                    <foreach collection="ips" item="ip" separator="," open="(" close=")">
+                        #{ip}
+                    </foreach>
+                </otherwise>
+            </choose>
+            and STR_TO_DATE(log.opt_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+          group by log.adv_id
+    </select>
+
+    <select id="getYesterdayCustIpCount" resultType="Map">
+        select   count(*) as cnt,log.adv_id as advId from plan_opt_log as log
+        where log.adv_id in
+         <foreach collection="advIds" item="item" open="(" separator="," close=")">
+            #{item}
+         </foreach>
+        <if test="platform == 'xhs'">
+            and log.content_title not in ('附身登录','登录','报表下载')
+        </if>
+          and  log.opt_ip not in
+                                        <foreach collection="ips" item="ip" separator="," open="(" close=")">
+                                            #{ip}
+                                        </foreach>
+                                        <if test="agentType == 'boxin'">
+                                            and log.operator_name not in ('598040-婉婷-代理操作',
+                                            '595625-丽娟-代理操作',
+                                            '688531-何晓君-代理操作',
+                                            '748105-罗文秀-代理操作',
+                                            '748107-张海宇-代理操作',
+                                            '748107-张海宇-代理操作',
+                                            '748104-孙华清-代理操作',
+                                            '748106-刘星辰-代理操作',
+                                            '817033-张家乐-代理操作',
+                                            '817034-赵志雄-代理操作',
+                                            '810660-李浩洋-代理操作',
+                                            '817035-李文杰-代理操作')
+                                        </if>
+                                        and STR_TO_DATE(log.opt_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+         group by log.adv_id
+    </select>
+
+    <select id="getMonthSysIpCount" resultType="Map">
+        select  count(*) as cnt,log.adv_id as advId   from plan_opt_log as log
+        where log.adv_id in
+        <foreach collection="advIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        <if test="platform == 'xhs'">
+            and log.content_title not in ('附身登录','登录','报表下载')
+        </if>
+                  <choose>
+                     <when test="agentType == 'boxin'">
+                         and (log.opt_ip in
+                                     <foreach collection="ips" item="ip" separator="," open="(" close=")">
+                                         #{ip}
+                                     </foreach>
+                                  or log.operator_name in ('598040-婉婷-代理操作',
+                         '595625-丽娟-代理操作',
+                         '688531-何晓君-代理操作',
+                         '748105-罗文秀-代理操作',
+                         '748107-张海宇-代理操作',
+                         '748107-张海宇-代理操作',
+                         '748104-孙华清-代理操作',
+                         '748106-刘星辰-代理操作',
+                         '817033-张家乐-代理操作',
+                         '817034-赵志雄-代理操作',
+                         '810660-李浩洋-代理操作',
+                         '817035-李文杰-代理操作'))
+                    </when>
+                    <otherwise>
+                        and log.opt_ip in
+                        <foreach collection="ips" item="ip" separator="," open="(" close=")">
+                            #{ip}
+                        </foreach>
+                    </otherwise>
+                  </choose>
+           AND  log.opt_time <![CDATA[>= ]]> DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y-%m-01')
+           AND log.opt_time <![CDATA[< ]]> DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+          group by log.adv_id
+    </select>
+
+    <select id="getMonthCustIpCount" resultType="Map">
+        select  count(*) as cnt,log.adv_id as advId from plan_opt_log as log
+        where log.adv_id in
+                <foreach collection="advIds" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+                <if test="platform == 'xhs'">
+                    and log.content_title not in ('附身登录','登录','报表下载')
+                </if>
+                  and log.opt_ip not in
+                                    <foreach collection="ips" item="ip" separator="," open="(" close=")">
+                                        #{ip}
+                                    </foreach>
+                                    <if test="agentType == 'boxin'">
+                                        and log.operator_name not in ('598040-婉婷-代理操作',
+                                        '595625-丽娟-代理操作',
+                                        '688531-何晓君-代理操作',
+                                        '748105-罗文秀-代理操作',
+                                        '748107-张海宇-代理操作',
+                                        '748107-张海宇-代理操作',
+                                        '748104-孙华清-代理操作',
+                                        '748106-刘星辰-代理操作',
+                                        '817033-张家乐-代理操作',
+                                        '817034-赵志雄-代理操作',
+                                        '810660-李浩洋-代理操作',
+                                        '817035-李文杰-代理操作')
+                                    </if>
+          AND  log.opt_time <![CDATA[>= ]]> DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y-%m-01')
+          AND log.opt_time <![CDATA[< ]]> DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+          group by log.adv_id
+    </select>
+
+
+    <select id="getYesterdayErrorIpAndCount" resultType="com.semple.manager.data.entity.ErrorIpCountBean" >
+        select  log.opt_ip as ip,
+                log.adv_id as advId,
+                count(*) as cnt
+        from plan_opt_log as log
+        where log.adv_id in
+                    <foreach collection="advIds" item="item" open="(" separator="," close=")">
+                        #{item}
+                    </foreach>
+                    <if test="platform == 'xhs'">
+                        and log.content_title not in ('附身登录','登录','报表下载')
+                    </if>
+                         and log.opt_ip not in
+                                            <foreach collection="ips" item="ip" separator="," open="(" close=")">
+                                                #{ip}
+                                            </foreach>
+                                            <if test="agentType == 'boxin'">
+                                                and log.operator_name not in ('598040-婉婷-代理操作',
+                                                '595625-丽娟-代理操作',
+                                                '688531-何晓君-代理操作',
+                                                '748105-罗文秀-代理操作',
+                                                '748107-张海宇-代理操作',
+                                                '748107-张海宇-代理操作',
+                                                '748104-孙华清-代理操作',
+                                                '748106-刘星辰-代理操作',
+                                                '817033-张家乐-代理操作',
+                                                '817034-赵志雄-代理操作',
+                                                '810660-李浩洋-代理操作',
+                                                '817035-李文杰-代理操作')
+                                            </if>
+                                            and  STR_TO_DATE(log.opt_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+                                        group by log.adv_id,log.opt_ip
+    </select>
+
+
+    <select id="getYesterdayOurCompanyCount" resultType="Map">
+        select
+            count(*) as cnt,
+            adv_id as advId
+        from plan_opt_log as log
+        where log.adv_id in
+            <foreach collection="advIds" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            and  log.operator in
+            <foreach collection="operaters" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            <if test="platform == 'xhs'">
+                and log.content_title not in ('附身登录','登录','报表下载')
+            </if>
+             and  STR_TO_DATE(log.opt_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        GROUP BY log.adv_id
+    </select>
+
+    <select id="getYesterdayNotOurCompanyCount" resultType="Map">
+        select
+        count(*) as cnt,
+        adv_id as advId
+        from plan_opt_log as log
+        where log.adv_id in
+        <foreach collection="advIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        and  log.operator not in
+        <foreach collection="operaters" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        <if test="platform == 'xhs'">
+            and log.content_title not in ('附身登录','登录','报表下载')
+        </if>
+        and  STR_TO_DATE(log.opt_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        GROUP BY log.adv_id
+    </select>
+
+
+    <select id="getMonthOurCompanyCount" resultType="Map">
+        select
+        count(*) as cnt,
+        adv_id as advId
+        from plan_opt_log as log
+        where log.adv_id in
+        <foreach collection="advIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        and  log.operator in
+        <foreach collection="operaters" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        <if test="platform == 'xhs'">
+            and log.content_title not in ('附身登录','登录','报表下载')
+        </if>
+        AND log.opt_time <![CDATA[>= ]]> DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y-%m-01')
+        AND log.opt_time <![CDATA[< ]]> DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+        GROUP BY log.adv_id
+    </select>
+
+
+    <select id="getMonthNotOurCompanyCount" resultType="Map">
+        select
+          count(*) as cnt,
+          adv_id as advId
+        from plan_opt_log as log
+        where log.adv_id in
+        <foreach collection="advIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        and log.operator not in
+        <foreach collection="operaters" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        <if test="platform == 'xhs'">
+            and log.content_title not in ('附身登录','登录','报表下载')
+        </if>
+        and  log.opt_time <![CDATA[>= ]]> DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y-%m-01')
+        AND log.opt_time <![CDATA[< ]]> DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+        GROUP BY log.adv_id
+    </select>
+
+
+
+    <select id="getAccountCount" resultType="com.semple.manager.data.entity.AdvAccountCountBean">
+        select  log.adv_id as advId,
+                log.operator as operator,
+                count(*) as cnt
+        from plan_opt_log as log
+        where log.adv_id in
+        <foreach collection="advIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        and log.content_title not in ('附身登录','登录','报表下载')
+        and  STR_TO_DATE(log.opt_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        group by log.adv_id,log.operator
+    </select>
+</mapper>

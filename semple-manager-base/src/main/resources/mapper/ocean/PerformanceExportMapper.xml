@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.PerformanceExportMapper">
+
+
+    <select id="queryAcctCostRank" resultType="com.semple.manager.report.vo.resp.AcctCostRespVo">
+        select
+        c.id,
+        ROW_NUMBER() OVER (order by  c.acct_total_cost desc) AS rowNum,
+        FORMAT(c.acct_total_cost, 2) as acctTotalCost,
+        c.acct_total_cost_yearonyear as acctTotalCostYearonYear,
+        c.acct_total_cost_monthonmonth as acctTotalCostMonthonMonth,
+        c.user_id as userId,
+        u.user_name as userName
+        from  performance_acct_cost as c left join performance_user as u ON(c.user_id = u.user_id and u.deleted = 1)
+        where c.deleted = 1 and c.corporate_id = #{param.corporateId} and c.period_type = #{param.periodType}
+        <choose>
+            <when test="param.platformId == null or param.platformId == ''">
+                and c.platform_id is null
+            </when>
+            <otherwise>
+                and c.platform_id = #{param.platformId}
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="param.acctType == null or param.acctType == ''">
+                and c.acct_type is null
+            </when>
+            <otherwise>
+                and c.acct_type  = #{param.acctType}
+            </otherwise>
+        </choose>
+        order by  c.acct_total_cost desc
+    </select>
+
+    <select id="queryFirstRechargeSubjectRank" resultType="com.semple.manager.report.vo.resp.FirstRechargeSubjectRespVo">
+        select
+        p.id,
+        ROW_NUMBER() OVER (ORDER BY p.firt_recharge_subject_count desc) AS rowNum,
+        p.firt_recharge_subject_count as firtRechargeSubjectCount,
+        p.firt_recharge_subject_count_yearonyear as firtRechargeSubjectCountYearonYear,
+        p.firt_recharge_subject_count_monthonmonth as firtRechargeSubjectCountMonthonMonth,
+        p.user_id as userId,
+        u.user_name as userName
+        from  performance_first_recharge_subject as p left join performance_user as u ON(p.user_id = u.user_id and u.deleted = 1)
+        where p.deleted = 1 and p.corporate_id = #{param.corporateId} and p.period_type = #{param.periodType}
+        <choose>
+            <when test="param.platformId == null or param.platformId == ''">
+                and p.platform_id is null
+            </when>
+            <otherwise>
+                and p.platform_id = #{param.platformId}
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="param.acctType == null or param.acctType == ''">
+                and p.acct_type is null
+            </when>
+            <otherwise>
+                and p.acct_type  = #{param.acctType}
+            </otherwise>
+        </choose>
+        order by  p.firt_recharge_subject_count desc
+    </select>
+
+    <select id="queryNewSubjectRank" resultType="com.semple.manager.report.vo.resp.NewSubjectRespVo">
+        select
+        p.id,
+        ROW_NUMBER() OVER (order by p.new_subject_count desc) AS rowNum,
+        p.new_subject_count as newSubjectCount,
+        p.new_subject_count_yearonyear as newSubjectCountYearonYear,
+        p.new_subject_count_monthonmonth as newSubjectCountMonthonMonth,
+        p.user_id as userId,
+        u.user_name as userName
+        from performance_new_subject as p left join performance_user as u ON(p.user_id = u.user_id and u.deleted = 1)
+        where p.deleted = 1 and p.corporate_id = #{param.corporateId} and p.period_type = #{param.periodType}
+        <choose>
+            <when test="param.platformId == null or param.platformId == ''">
+                and p.platform_id is null
+            </when>
+            <otherwise>
+                and p.platform_id = #{param.platformId}
+            </otherwise>
+        </choose>
+        order by p.new_subject_count desc
+    </select>
+
+    <select id="queryNewAcctRank" resultType="com.semple.manager.report.vo.resp.NewAcctRespVo">
+        select
+        p.id,
+        ROW_NUMBER() OVER (order by p.new_acct_count desc) AS rowNum,
+        p.new_acct_count as newAcctCount,
+        p.new_acct_count_yearonyear as newAcctCountYearonYear,
+        p.new_acct_count_monthonmonth as newAcctCountMonthonMonth,
+        p.user_id as userId,
+        u.user_name as userName
+        from performance_new_acct as p left join performance_user as u ON(p.user_id = u.user_id and u.deleted = 1)
+        where p.deleted = 1 and p.corporate_id = #{param.corporateId} and p.period_type = #{param.periodType}
+        <choose>
+            <when test="param.platformId == null or param.platformId == ''">
+                and p.platform_id is null
+            </when>
+            <otherwise>
+                and p.platform_id = #{param.platformId}
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="param.acctType == null or param.acctType == ''">
+                and p.acct_type is null
+            </when>
+            <otherwise>
+                and p.acct_type = #{param.acctType}
+            </otherwise>
+        </choose>
+        order by p.new_acct_count desc
+    </select>
+
+</mapper>

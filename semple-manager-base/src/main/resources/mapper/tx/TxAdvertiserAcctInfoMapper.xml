@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.tx.TxAdvertiserAcctInfoMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryTxAdvAcctRespVo">
+        SELECT
+            t.id,
+            t.cust_id,
+            ci.cust_name,
+            ci.respons_id,
+            respons.user_name responsName,
+            dept.dept_name,
+            t.advertiser_id,
+            t.advertiser_name,
+            t.agent_id,
+            ai.agent_name,
+            t.industry_class_id,
+            tici.industry_class_name,
+            t.first_industry,
+            t.second_industry,
+            t.distribution_mode,
+            t.create_by,
+            su.user_name createUser,
+            t.create_time
+        FROM tx_advertiser_acct_info t
+        LEFT JOIN agent_info ai ON ai.id= t.agent_id
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN tx_industry_class_info tici ON tici.id= t.industry_class_id
+        LEFT JOIN sys_user respons ON respons.id = ci.respons_id
+        LEFT JOIN sys_dept dept ON dept.id=respons.dept_id
+        LEFT JOIN sys_user su ON su.id=t.create_by
+        WHERE t.deleted=1
+        <if test="corporateId != null">
+            AND ai.corporate_id=#{corporateId}
+        </if>
+        <if test="custId != null and custId!=''">
+            AND t.cust_id= #{custId}
+        </if>
+        <if test="advertiserName != null and advertiserName!=''">
+            AND (t.advertiser_id=#{advertiserName} OR t.advertiser_name  LIKE CONCAT('%',#{advertiserName},'%'))
+        </if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryTxAdvAcctRespVo">
+        SELECT
+        t.id,
+        t.cust_id,
+        ci.cust_name,
+        ci.respons_id,
+        respons.user_name responsName,
+        dept.dept_name,
+        t.advertiser_id,
+        t.advertiser_name,
+        t.agent_id,
+        ai.agent_name,
+        t.industry_class_id,
+        tici.industry_class_name,
+        t.first_industry,
+        t.second_industry,
+        t.distribution_mode,
+        t.create_by,
+        su.user_name createUser,
+        t.create_by
+        FROM tx_advertiser_acct_info t
+        LEFT JOIN agent_info ai ON ai.id= t.agent_id
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN tx_industry_class_info tici ON tici.id= t.industry_class_id
+        LEFT JOIN sys_user respons ON respons.id = ci.respons_id
+        LEFT JOIN sys_dept dept ON dept.id=respons.dept_id
+        LEFT JOIN sys_user su ON su.id=t.create_by
+        WHERE t.deleted=1
+        <if test="agentId != null">
+            AND t.agent_id=#{agentId}
+        </if>
+        <if test="custId != null and custId!=''">
+            AND t.cust_id= #{custId}
+        </if>
+        <if test="industryClassId != null">
+            AND t.industry_class_id= #{industryClassId}
+        </if>
+        ORDER BY t.id DESC
+    </select>
+
+    <select id="selectByAdvertiserIdAndCorporateId" resultType="com.semple.manager.base.bean.tx.TxAdvertiserAcctInfo">
+        SELECT t.*
+        FROM tx_advertiser_acct_info t
+        LEFT JOIN agent_info s1 ON s1.id = t.agent_id
+        WHERE t.deleted = 1
+          AND t.advertiser_id = #{advertiserId}
+          AND s1.corporate_id = #{corporateId}
+    </select>
+    <select id="selectByAdvertiserIdsAndCorporateId" resultType="com.semple.manager.base.bean.tx.TxAdvertiserAcctInfo">
+        SELECT t.*
+        FROM tx_advertiser_acct_info t
+        LEFT JOIN agent_info s1 ON s1.id = t.agent_id
+        WHERE t.deleted = 1
+          AND s1.corporate_id = #{corporateId}
+          AND t.advertiser_id IN
+        <foreach item="id" collection="advertiserIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+    <select id="queryByAdvId" resultType="com.semple.manager.base.vo.resp.GetAdvertiserInfoRespVo" parameterType="java.lang.Long">
+        SELECT
+        adv.`cust_id` as custId,
+        adv.`advertiser_name` as advertiserName,
+        adv.`advertiser_id` as advertiserId,
+        adv.`agent_id` as agentId,
+        s1.agent_name AS agentName,
+        s1.agent_type  AS agentType,
+        (select u.open_user_id from `sys_user` AS u where u.`id` =s1.respon_id) as agentResponId,
+        adv.`distribution_mode` as distributionModeId,
+        adv.`first_industry` as firstIndustryId,
+        adv.industry_class_id as industryTypeId,
+        tici.industry_class_name as industryTypeName,
+        adv.`second_industry` as secondIndustryId
+        FROM `tx_advertiser_acct_info` AS adv
+            LEFT JOIN tx_industry_class_info tici ON tici.id= adv.industry_class_id
+            LEFT JOIN agent_info s1 on s1.id = adv.agent_id
+        WHERE adv.`deleted` = 1
+          AND s1.corporate_id = #{corporateId}
+          AND adv.`advertiser_id` in
+        <foreach item="id" collection="advertiserIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+    <select id="countByAdvertiserIdAndCorporateId" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM tx_advertiser_acct_info t
+        LEFT JOIN agent_info ai ON ai.id = t.agent_id
+        WHERE t.deleted = 1
+          AND ai.corporate_id = #{corporateId}
+          AND t.advertiser_id = #{advertiserId}
+    </select>
+    <select id="countRelationAdvByIndustryClassId" resultType="java.lang.Integer">
+        SELECT
+        COUNT(1)
+        FROM `tx_advertiser_acct_info` AS adv
+        WHERE adv.`deleted` = 1  AND adv.`industry_class_id` = #{industryClassId}
+    </select>
+    <select id="queryAdvertiser" resultType="com.semple.manager.base.bean.tx.TxAdvertiserAcctInfo">
+        select
+        t.*
+        from tx_advertiser_acct_info t
+        LEFT JOIN agent_info ai ON ai.id = t.agent_id
+        where
+        t.deleted = 1 and ai.corporate_id = #{corporateId}
+        <if test="agentId != null">
+            and t.agent_id = #{agentId}
+        </if>
+        <if test="custId != null and custId != ''">
+            and t.cust_id = #{custId}
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            and t.advertiser_id in
+            <foreach collection="ids" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+    <select id="batchUpdateSelect" resultType="com.semple.manager.base.vo.resp.tx.TxBatchUpdateSelectRespVo">
+        SELECT
+            t.id,
+            t.cust_id,
+            ci.cust_name,
+            t.advertiser_id,
+            t.advertiser_name,
+            t.agent_id,
+            ai.agent_name,
+            t.industry_class_id,
+            tici.industry_class_name
+        FROM tx_advertiser_acct_info t
+        LEFT JOIN agent_info ai ON ai.id= t.agent_id
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN tx_industry_class_info tici ON tici.id= t.industry_class_id
+        WHERE t.deleted=1
+          <if test="corporateId != null">
+            and ai.corporate_id = #{corporateId}
+        </if>
+        <if test="txQueryBatchAdvAcctReqVo.agentId != null">
+            and t.agent_id = #{txQueryBatchAdvAcctReqVo.agentId}
+        </if>
+        <if test="txQueryBatchAdvAcctReqVo.custId != null and txQueryBatchAdvAcctReqVo.custId != ''">
+            and t.cust_id = #{txQueryBatchAdvAcctReqVo.custId}
+        </if>
+        <if test="txQueryBatchAdvAcctReqVo.industryClassId != null">
+            and t.industry_class_id = #{txQueryBatchAdvAcctReqVo.industryClassId}
+        </if>
+        <if test="txQueryBatchAdvAcctReqVo.filterParam != null and txQueryBatchAdvAcctReqVo.filterParam != ''">
+            and (t.advertiser_name like concat ('%',#{txQueryBatchAdvAcctReqVo.filterParam} ,'%') OR t.advertiser_id like concat ('%',#{txQueryBatchAdvAcctReqVo.filterParam} ,'%'))
+        </if>
+        ORDER BY t.id DESC
+    </select>
+
+    <select id="queryAllAdv" resultType="com.semple.manager.base.vo.req.QueryAllAdvAcctReqVo">
+        select
+        ad.advertiser_name as advertiserName,
+        ad.advertiser_id as advertiserId
+        from tx_advertiser_acct_info as ad
+        inner join customer_info as c on (ad.cust_id = c.`id`)
+        where ad.deleted = 1 and c.`deleted` = 1
+        <if test="agents != null and agents.size() > 0">
+            AND ad.`agent_id` IN
+            <foreach collection="agents" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        <if test="custId != null and custId != ''">
+            AND ad.cust_id = #{custId}
+        </if>
+    </select>
+    <select id="findExistingAccountIds" resultType="java.lang.String">
+        SELECT DISTINCT adv.advertiser_id
+        FROM tx_advertiser_acct_info adv
+        LEFT JOIN agent_info s1 ON s1.id = adv.agent_id
+        WHERE adv.deleted = 1
+          AND s1.deleted = 1
+          AND s1.corporate_id = #{corporateId}
+        <choose>
+            <when test="advertiserIds != null and advertiserIds.size() > 0">
+                AND adv.advertiser_id IN
+                <foreach collection="advertiserIds" item="advertiserId" open="(" separator="," close=")">
+                    #{advertiserId}
+                </foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+    </select>
+</mapper>

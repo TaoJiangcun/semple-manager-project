@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>交易中提示</title>
+    <style>
+        /* 全局样式重置 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #fff;
+            color: #333;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 主容器 */
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* 保持垂直居中作为基准 */
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            margin-top: -180px;
+        }
+
+
+        /* "交易中" 大标题 */
+        .main-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            color: #333;
+            text-align: center;
+        }
+
+        #app1 {
+            display: flex;
+            /* align-items: center; */
+            justify-content: center;
+        }
+
+        #app2 {
+            display: flex;
+            /* align-items: center; */
+            justify-content: center;
+        }
+
+        img {
+            width: 80%;
+        }
+
+        .error {
+            margin-top: 120px;
+            display: flex;
+            align-items: center;
+            flex-direction: column;
+
+            & p {
+                font-size: 20px;
+                margin-top: 20px;
+            }
+        }
+
+        /* 灰色提示框 */
+        .info-box {
+            background-color: #f2f2f2;
+            padding: 20px 24px; /* 舒适的阅读内边距 */
+            border-radius: 8px; /* 稍微圆润一点的边角 */
+            text-align: left;
+            width: 100%;
+            max-width: 360px; /* 限制最大宽度，防止在大屏手机上过宽 */
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); /* 增加一点微弱阴影提升层次感 */
+        }
+
+        /* 提示标签 */
+        .info-label {
+            color: #d93025;
+            font-size: 16px;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        /* 提示内容文本 */
+        .info-text {
+            color: #555;
+            font-size: 18px;
+            line-height: 1.6;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div th:if="${result.code == '000000'}" class="main-container">
+    <!-- 主标题：交易中 -->
+    <h1 th:text="${result.msg}" class="main-title">交易中</h1>
+
+    <!-- 灰色提示区域 -->
+    <div class="info-box">
+        <span class="info-label">提示：</span>
+        <p class="info-text">订单已提交，可直接退出，交易结果稍后推送到群聊，请留意群内消息</p>
+    </div>
+</div>
+
+<div th:if="${result.code == '400015' or result.code == '400013' or result.code == '400012'}" class="main-container">
+    <!-- 主标题：交易中 -->
+    <h1  class="main-title">链接已失效</h1>
+    <!-- 灰色提示区域 -->
+    <div class="info-box">
+        <p class="info-text" th:text="${result.msg}"></p>
+    </div>
+</div>
+
+<div th:if="${result.code == '400014' or result.code == '111111'}" id="app2">
+    <div class="error">
+        <!-- 链接点击,勿重复点击 -->
+        <img src="../static/image/cf.png" alt="">
+        <p th:text="${result.msg}"></p>
+    </div>
+</div>
+<script th:inline="javascript">
+    /* 使用 Thymeleaf 内联脚本安全获取变量 */
+    var msg = [[${result.msg}]];
+    window.onload = function () {
+        if (msg) {
+            document.title = msg;
+        }
+    }
+</script>
+</body>
+</html>

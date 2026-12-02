@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.PlatformInfoMapper">
+
+
+    <select id="queryAll" resultType="com.semple.manager.base.bean.ocean.PlatformInfo">
+        select
+            platform_name as platformName,
+            id as id
+        from platform_info where deleted = 1 order by id desc
+    </select>
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryPlatformInfoRespVo" >
+          select
+             id,
+             platform_name as platformName,
+             create_by as createBy,
+             DATE_FORMAT(create_time,'%Y-%m-%d %H:%i:%S') as createTime
+          from platform_info
+            <where>
+                deleted = 1
+            </where>
+            order by create_time desc
+    </select>
+
+    <select id="queryNameByAdvertiserId" resultType="java.lang.String">
+        select pi.platform_name
+        from platform_info pi
+                 left join advertiser_acct_info aci on pi.id = aci.plaftorm_id
+        where aci.deleted = 1 and pi.deleted = 1 and aci.advertiser_id = #{advertiserId}
+    </select>
+    <select id="getPlatformAgentCount" resultType="com.semple.manager.base.vo.resp.PlatformAgentCountRespVo">
+        SELECT
+            t.id,
+            t.platform_name,
+            FIRST_VALUE(t.order_num)OVER(PARTITION BY t.id ORDER BY t.order_num) as orderNum,
+        COUNT(1) agentCount
+        FROM platform_info t RIGHT JOIN agent_info ai ON ai.platform_id = t.id and ai.deleted=1
+        WHERE t.deleted=1 and ai.corporate_id= #{corporateId} group by t.id order by orderNum
+    </select>
+
+</mapper>

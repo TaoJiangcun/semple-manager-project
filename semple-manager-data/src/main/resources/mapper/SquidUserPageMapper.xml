@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.data.mapper.SquidUserPageMapper">
+
+
+    <select id="deleteUserPage">
+       delete from squid_user_page where time <![CDATA[>=]]> CURDATE() and user_account in
+           <foreach  index="index" collection="userAccounts" item="item" separator="," open="(" close=")">
+               #{item}
+           </foreach>
+    </select>
+
+
+    <select id="getUserViewPage" resultType="com.semple.manager.data.vo.resp.SquidUserPageRespVo">
+        select
+            s.id,
+            s.url,
+            s.user_account as userAccount,
+            DATE_FORMAT(s.time,'%Y-%m-%d %H:%i:%s') as time
+        from `${tableName}` as s where s.user_account = #{userAccount} and
+            s.time <![CDATA[<=]]> #{endDay}
+                                    and  s.time <![CDATA[>=]]> #{startDay}
+          order by s.time desc
+    </select>
+
+
+
+    <insert id="insertFromSelect">
+        insert into `${squidUserPageTableName}` (user_account,url,time,server_ip) select
+                                                                          s.rfc931,
+                                                                          s.url,
+                                                                          s.time,
+                                                                          s.server_ip
+        from `${squidLogtableName}` as s
+        where s.rfc931 = #{userAccount}
+          and s.time <![CDATA[>=]]> CURDATE()
+          and not EXISTS(select 1
+                         from `${squidUserPageTableName}` as u
+                         where u.url = s.url and u.time = s.time and s.rfc931 = u.user_account)
+    </insert>
+
+    <insert id="batchInsert">
+        insert into `${tableName}` (user_account,url,time,server_ip) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.userAccount},#{item.url},#{item.time},#{item.serverIp})
+        </foreach>
+    </insert>
+</mapper>

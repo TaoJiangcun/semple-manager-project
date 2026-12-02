@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.data.mapper.AdOptLogMonitorTaskMapper">
+
+
+    <select id="queryList" parameterType="com.semple.manager.data.vo.req.QueryMonitorTaskListReqVo" resultType="com.semple.manager.data.vo.resp.QueryMonitorTaskListRespVo">
+        select
+             t.id,
+             t.accts,
+             t.start_time as startTime,
+             t.end_time as endTime,
+             t.count_time as countTime,
+             t.download_url as downloadUrl,
+             t.download_fail_url as downloadFailUrl,
+             t.download_detail_url as downloadDetailUrl,
+             t.download_account_url as downloadAccountUrl,
+             (case  t.task_status when 1 then '处理中' when 2 then '处理成功' when 3 then '处理失败' else '' end) as taskStatus,
+             (case when t.acct_type = 'qianchuan' then '千川' when t.acct_type = 'benditui' then '本地推' when t.acct_type = 'jg'  then '聚光' else t.acct_type end ) as acctType,
+             t.remark,
+             t.create_time createTime
+        from ad_opt_log_monitor_task t
+        where t.agent_type = #{queryTaskListReqVo.agentType} and t.platform = #{queryTaskListReqVo.platform} and t.deleted = 1 order by  t.create_time desc
+    </select>
+</mapper>

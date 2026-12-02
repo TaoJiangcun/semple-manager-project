@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.data.mapper.TxOptLogMapper">
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO tx_opt_log (
+            adv_id,
+            operation_object_id,
+            operation_object_name,
+            operation_action,
+            operator_platform,
+            operation_log,
+            created_time,
+            fronted_operator,
+            create_by,
+            create_time,
+            update_time
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.advId},
+            #{data.operationObjectId},
+            #{data.operationObjectName},
+            #{data.operationAction},
+            #{data.operatorPlatformCode},
+            #{data.operationLog},
+            #{data.createdTime},
+            #{data.frontedOperator},
+            '1',
+            now(),
+            now()
+            )
+        </foreach>
+    </insert>
+
+
+    <delete id="batchDelete" parameterType="List">
+        delete from tx_opt_log where DATE(create_time) = CURDATE() and adv_id in
+          <foreach item="item" collection="list" separator="," open="(" close=")">
+              #{item}
+          </foreach>
+    </delete>
+
+
+    <select id="getCompanyCount">
+        select count(*) as cnt,
+               l.adv_id
+        from tx_opt_log as l
+        where l.fronted_operator in
+                <foreach collection="accounts" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+                <if test="countType == 'yesterday'">
+                    and STR_TO_DATE(l.created_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+                </if>
+                <if test="countType == 'month'">
+                    AND  l.created_time <![CDATA[>= ]]> DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y-%m-01')
+                    AND l.created_time <![CDATA[< ]]> DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+                </if>
+        group by l.adv_id
+    </select>
+
+
+    <select id="getCustCount">
+        select count(*) as cnt,l.adv_id from tx_opt_log as l
+        where l.operator_platform  in ('OPERATOR_PLATFORM_ADQ','OPERATOR_PLATFORM_MINISITE','OPERATOR_PLATFORM_SEARCH_EDITOR','OPERATOR_PLATFORM_MARKETING_ASSET')
+          and l.fronted_operator not in
+        <foreach collection="accounts" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        <if test="countType == 'yesterday'">
+            and STR_TO_DATE(l.created_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        </if>
+        <if test="countType == 'month'">
+            AND  l.created_time <![CDATA[>= ]]> DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y-%m-01')
+            AND l.created_time <![CDATA[< ]]> DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+        </if>
+        group by l.adv_id
+    </select>
+
+
+    <select id="getApiCount">
+        select count(*) as cnt,
+               l.adv_id
+        from tx_opt_log as l
+        where l.operator_platform = 'OPERATOR_PLATFORM_MARKETING_API'
+        <if test="countType == 'yesterday'">
+            and STR_TO_DATE(l.created_time,'%Y-%m-%d') = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        </if>
+        <if test="countType == 'month'">
+            AND  l.created_time <![CDATA[>= ]]> DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y-%m-01')
+            AND l.created_time <![CDATA[< ]]> DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+        </if>
+        group by l.adv_id
+    </select>
+</mapper>

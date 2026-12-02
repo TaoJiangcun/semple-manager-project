@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.DistributionModeMapper">
+
+    <sql id="selectLeft">
+        t.id,
+        acct_type_info.agent_id agentId,
+        agent_info.agent_name agentName,
+        t.acct_type_id,
+        acct_type_info.acct_type_name acctTypeName,
+        t.distribution_mode_name,
+        createUser.user_name createBy,
+        t.create_time as createTime
+    </sql>
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryDistributionModeRespVo">
+        SELECT
+           <include refid="selectLeft" />
+        FROM distribution_mode t
+        LEFT JOIN acct_type_info ON acct_type_info.id = t.acct_type_id
+        LEFT JOIN agent_info ON  agent_info.id = acct_type_info.agent_id
+        LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+        ${ew.customSqlSegment}
+    </select>
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.QueryDistributionModeRespVo">
+        SELECT
+        <include refid="selectLeft" />
+        FROM distribution_mode t
+        LEFT JOIN acct_type_info ON acct_type_info.id = t.acct_type_id
+        LEFT JOIN agent_info ON  agent_info.id = acct_type_info.agent_id
+        LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+        ${ew.customSqlSegment}
+    </select>
+</mapper>

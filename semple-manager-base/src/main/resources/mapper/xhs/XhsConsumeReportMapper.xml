@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsConsumeReportMapper">
+    <insert id="batchInsert">
+        INSERT INTO ${tableName} (`id`,
+        `sub_advertiser_id`,
+        `sub_advertiser_name`,
+        `date_str`,
+        `campaign_account_id`,
+        `open_subject`,
+        `fee`,
+        `corporate_id`)
+        VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.id},
+            #{data.subAdvertiserId},
+            #{data.subAdvertiserName},
+            #{data.dateStr},
+            #{data.campaignAccountId},
+            #{data.openSubject},
+            #{data.fee},
+            #{data.corporateId}
+            )
+        </foreach>
+    </insert>
+    <select id="querySubAdvertiserIds" resultType="java.lang.String">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            t.sub_advertiser_id
+            FROM
+            ${tableName} t
+            WHERE
+            t.deleted = 1
+            and t.corporate_id = #{param.corporateId}
+            <if test="param != null">
+                <if test="param.startDate == param.endDate">
+                    AND t.date_str = #{param.startDate}
+                </if>
+                <if test="param.startDate != param.endDate">
+                    AND t.date_str BETWEEN #{param.startDate} AND #{param.endDate}
+                </if>
+                <if test="param.subAdvertiserId != null">
+                    and t.sub_advertiser_id = #{param.subAdvertiserId}
+                </if>
+                <if test="param.subAdvertiserName != null">
+                    and t.sub_advertiser_name = #{param.subAdvertiserName}
+                </if>
+                <if test="param.openSubject != null">
+                    and t.open_subject = #{param.openSubject}
+                </if>
+                <if test="param.subAdvertiserIds != null and param.subAdvertiserIds.size() > 0">
+                    AND t.sub_advertiser_id in
+                    <foreach collection="param.subAdvertiserIds" item="subAdvertiserId" index="index" open="(" close=")" separator=",">
+                        #{subAdvertiserId}
+                    </foreach>
+                </if>
+            </if>
+        </foreach>
+    </select>
+    <select id="queryRecords" resultType="com.semple.manager.base.bean.xhs.XhsConsumeReport">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            #{tableName} tableName,
+            t.id id
+            FROM
+            ${tableName} t Left Join xhs_advertiser_acct_info xaai ON xaai.sub_advertiser_id=t.sub_advertiser_id and xaai.deleted=1
+            WHERE
+            t.deleted = 1
+            <if test="startDate == endDate">
+                AND t.date_str = #{startDate}
+            </if>
+            <if test="startDate != endDate">
+                AND t.date_str BETWEEN #{startDate} AND #{endDate}
+            </if>
+            <if test="subAdvertiserIds.size() == 1">
+                AND t.sub_advertiser_id = #{subAdvertiserIds[0]}
+            </if>
+            <if test="subAdvertiserIds.size() > 1">
+                AND t.sub_advertiser_id in
+                <foreach collection="subAdvertiserIds" item="subAdvertiserId" index="index" open="(" close=")" separator=",">
+                    #{subAdvertiserId}
+                </foreach>
+            </if>
+        </foreach>
+    </select>
+    <select id="queryByIds" resultType="com.semple.manager.base.bean.xhs.XhsConsumeReport">
+        select
+        `id`,
+        `sub_advertiser_id`,
+        `sub_advertiser_name`,
+        `date_str`,
+        `campaign_account_id`,
+        `open_subject`,
+        `fee`
+        from ${tableName} where deleted = 1 and id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+    <select id="amountStatistics" resultType="com.semple.manager.base.bean.xhs.XhsConsumeReport">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            sum(fee) fee
+            FROM
+            ${tableName}
+            WHERE
+            deleted = 1
+            and corporate_id = #{param.corporateId}
+            <if test="param != null">
+                <if test="param.startDate == param.endDate">
+                    AND date_str = #{param.startDate}
+                </if>
+                <if test="param.startDate != param.endDate">
+                    AND date_str BETWEEN #{param.startDate} AND #{param.endDate}
+                </if>
+                <if test="param.subAdvertiserIds != null and param.subAdvertiserIds.size() > 0">
+                    AND sub_advertiser_id in
+                    <foreach collection="param.subAdvertiserIds" item="subAdvertiserId" index="index" open="(" close=")" separator=",">
+                        #{subAdvertiserId}
+                    </foreach>
+                </if>
+            </if>
+        </foreach>
+    </select>
+    <select id="queryDates" resultType="java.lang.String">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            date_str
+            FROM
+            ${tableName}
+            WHERE
+            deleted = 1
+            <if test="param != null">
+                <if test="param.startDate == param.endDate">
+                    AND date_str = #{param.startDate}
+                </if>
+                <if test="param.startDate != param.endDate">
+                    AND date_str BETWEEN #{param.startDate} AND #{param.endDate}
+                </if>
+                <if test="param.subAdvertiserId != null">
+                    and sub_advertiser_id = #{param.subAdvertiserId}
+                </if>
+            </if>
+        </foreach>
+    </select>
+
+    <select id="getSumFee" resultType="com.semple.manager.base.bean.xhs.XhsConsumeReport">
+        select t.open_subject openSubject,
+        sum(t.fee) fee
+        from
+        (
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            open_subject,
+            sum(fee) fee
+            FROM
+            ${tableName}
+            WHERE
+            deleted = 1
+            and open_subject in
+            <foreach collection="openSubjects" item="openSubject" index="index" open="(" close=")" separator=",">
+                #{openSubject}
+            </foreach>
+            and date_str between #{startDay} and #{endDay}
+            group by open_subject
+        </foreach>
+        ) t group by t.open_subject
+    </select>
+</mapper>

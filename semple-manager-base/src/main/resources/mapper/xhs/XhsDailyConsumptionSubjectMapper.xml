@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsDailyConsumptionSubjectMapper">
+    <select id="getActiveSubjectNumber" resultType="com.semple.manager.report.vo.resp.XhsDailyConsumptionSubjectRespVo">
+        SELECT DATE_FORMAT(data_date,'%c/%e') dateStr, active_subject_num totalSubjectNum FROM xhs_daily_consumption_subject WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} ORDER BY data_date asc
+    </select>
+    <select id="getDailySales3kActiveSubjectNumber" resultType="com.semple.manager.report.vo.resp.XhsDailyConsumptionSubjectRespVo">
+        SELECT DATE_FORMAT(data_date,'%c/%e') dateStr, daily_sales3k_active_subject_num totalSubjectNum FROM xhs_daily_consumption_subject WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} ORDER BY data_date asc
+    </select>
+
+    <select id="getActiveSubjectNumberPage" resultType="com.semple.manager.report.vo.resp.XhsDailyConsumptionSubjectRespVo">
+        SELECT data_date dateStr, active_subject_num totalSubjectNum FROM xhs_daily_consumption_subject WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} ORDER BY data_date DESC
+    </select>
+    <select id="getDailySales3kActiveSubjectNumberPage" resultType="com.semple.manager.report.vo.resp.XhsDailyConsumptionSubjectRespVo">
+        SELECT data_date dateStr, daily_sales3k_active_subject_num totalSubjectNum FROM xhs_daily_consumption_subject WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} ORDER BY data_date DESC
+    </select>
+    <select id="getDailySales1wActiveSubjectNumber" resultType="com.semple.manager.report.vo.resp.XhsDailyConsumptionSubjectRespVo">
+        SELECT DATE_FORMAT(data_date,'%c/%e') dateStr, daily_sales1w_active_subject_num totalSubjectNum FROM xhs_daily_consumption_subject WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} ORDER BY data_date asc
+    </select>
+    <select id="getDailySales1wActiveSubjectNumberPage" resultType="com.semple.manager.report.vo.resp.XhsDailyConsumptionSubjectRespVo">
+        SELECT data_date dateStr, daily_sales1w_active_subject_num totalSubjectNum FROM xhs_daily_consumption_subject WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} ORDER BY data_date DESC
+    </select>
+</mapper>

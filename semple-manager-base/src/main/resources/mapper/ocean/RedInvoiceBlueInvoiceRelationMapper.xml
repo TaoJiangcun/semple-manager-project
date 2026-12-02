@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.RedInvoiceBlueInvoiceRelationMapper">
+
+    <select id="findAllByBlueInvoiceId"
+            resultType="com.semple.manager.base.vo.resp.RedInvoiceBlueInvoiceRelationResp">
+        SELECT ribir.blue_invoice_id, ribir.red_invoice_id,ria.red_invoice_num,ria.amount redInvoiceAmount FROM red_invoice_blue_invoice_relation ribir
+                                                                               LEFT JOIN red_invoice_approval ria ON ria.id=ribir.red_invoice_id and ria.deleted=1
+        WHERE ribir.deleted=1 and ribir.blue_invoice_id=#{blueInvoiceId}
+    </select>
+</mapper>

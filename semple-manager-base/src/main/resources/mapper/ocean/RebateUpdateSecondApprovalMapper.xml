@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.RebateUpdateSecondApprovalMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryUpdateRebateApprovalRespVo">
+        SELECT
+        t.id,
+        t.applicant_id,
+        applicantId.user_name applicantName,
+        t.effective_time,
+        t.approval_code,
+        t.approval_status_code,
+        approvalStatus.dict_item_name approvalStatusDesc,
+        t.public_policy,
+        t.public_after,
+        t.private_policy,
+        t.private_after,
+        t.update_num,
+        t.create_time as createTime,
+        t.create_by
+        FROM rebate_update_second_approval t
+        LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_type_code='APPROVAL_STATUS' AND approvalStatus.dict_item_value = t.approval_status_code
+        LEFT JOIN sys_user applicantId ON applicantId.id = t.applicant_id
+        WHERE t.deleted = 1
+        <if test="corporateId != null">
+            AND t.corporate_id = #{corporateId}
+        </if>
+        <if test="approvalStatusCode != null and approvalStatusCode !=''">
+            AND t.approval_status_code = #{approvalStatusCode}
+        </if>
+        <if test="applicantId != null">
+            AND t.applicant_id = #{applicantId}
+        </if>
+    </select>
+    <select id="findUpdateRebateApprovalRelationHistoryRebateInfo" resultType="com.semple.manager.base.vo.resp.RebateSecondInfoRespVo">
+        SELECT
+        t.rebate_info_id id,
+        rebate_type.rebate_type_name rebateTypeName,
+        ri.public_policy,
+        ri.public_after,
+        ri.private_policy,
+        ri.private_after,
+        agent_info.agent_name,
+        acct_type_info.acct_type_name,
+        industry_class_info.industry_class_name industryTypeName,
+        system_tag_info.system_tag_name systemTagName
+        FROM rebate_update_second_approval_detail t Left Join rebate_update_second_approval rua ON rua.id = t.rebate_update_approval_id
+        LEFT JOIN rebate_second_info ri ON ri.id= t.rebate_info_id
+        LEFT JOIN rebate_type ON ri.rebate_type_id = rebate_type.id
+        LEFT JOIN agent_info ON ri.agent_id = agent_info.id
+        LEFT JOIN acct_type_info ON ri.acct_type_id = acct_type_info.id
+        LEFT JOIN acct_type_rule_info ON ri.acct_type_rule_id = acct_type_rule_info.id
+        LEFT JOIN industry_class_info ON ri.industry_type_id = industry_class_info.id
+        LEFT JOIN system_tag_info ON ri.system_tag_id = system_tag_info.id
+        WHERE t.deleted=1 AND agent_info.corporate_id=#{corporateId} AND t.rebate_update_approval_id=#{id}
+        ORDER BY t.rebate_info_id  DESC
+    </select>
+</mapper>

@@ -1,0 +1,28 @@
+package com.semple.manager.base.vo.resp.ocean;
+
+import com.semple.manager.utils.annotation.ExcelColumn;
+import lombok.Data;
+
+/**
+ * @author zengzhewen
+ * @date 2026/1/28 11:49
+ * @description: 账户消耗排行导出
+ */
+@Data
+public class ExportPerformanceAcctCostRankRespVo {
+
+    @ExcelColumn(title = "排名", value = 1)
+    private String rank;
+
+    @ExcelColumn(title = "员工名称", value = 2)
+    private String userName;
+
+    @ExcelColumn(title = "账户消耗", value = 3)
+    private String cost;
+
+    @ExcelColumn(title = "同比", value = 4)
+    private String onYear;
+
+    @ExcelColumn(title = "环比", value = 5)
+    private String sequential;
+}

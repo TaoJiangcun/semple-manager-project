@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.tx.TxWalletTransRecordMapper">
+
+    <select id="queryByWalletId" resultType="com.semple.manager.base.vo.resp.GetWalletRechargeRespVo">
+        select
+            d.id,
+            t.id tranRecordId,
+            d.cust_id as custId,
+            d.agent_id as agentId,
+            d.agent_name as agentName,
+            d.trans_no as transNo,
+            t.tran_voucher as tranVoucher,
+            d.amount as amount,
+            d.rebate_amount as rebateAmount,
+            d.customer_reserve_id as customerReserveId,
+            (select c.name FROM `customer_reserve_acct` AS c where c.id =  d.customer_reserve_id and c.`deleted` = 1) as customerReserveName,
+            t.tran_in_wallet_id as tranInAdvId,
+            t.tran_in_wallet_name as tranInAdvName,
+            t.tran_out_wallet_id as tranOutAdvId,
+            t.tran_out_wallet_name as tranOutAdvName,
+            d.rebate_policy as rebatePolicy,
+            d.rebate_type_name as  rebateTypeName,
+            t.tran_time as tranTime,
+            ifnull((select sum(pd.amount) from tx_wallet_trans_record_detail as pd where pd.deleted = 1 and pd.tran_out_id = CONCAT(d.id, '') and pd.wallet_id  = #{tranInWalletId}),0) as refundAmount
+        from tx_wallet_trans_record_detail as d
+                 left join tx_wallet_trans_record as t on (d.tran_id  = t.id)
+        where d.wallet_id  = #{tranInWalletId}
+          and d.amount > IFNULL((
+                                    SELECT SUM(pd.amount)
+                                    FROM tx_wallet_trans_record_detail AS pd
+                                    WHERE pd.deleted = 1 and pd.tran_out_id = CONCAT(d.id, '') AND pd.wallet_id  = #{tranInWalletId}
+                                ), 0)
+          and d.customer_reserve_id = (
+            SELECT d2.customer_reserve_id
+            FROM tx_wallet_trans_record_detail AS d2
+                     LEFT JOIN tx_wallet_trans_record AS t2 ON (d2.tran_id = t2.id)
+            WHERE
+                d2.wallet_id  = #{tranInWalletId}
+              AND d2.tran_type = 1
+              AND d2.deleted = 1
+              AND d2.amount > IFNULL((
+                                         SELECT SUM(pd2.amount)
+                                         FROM tx_wallet_trans_record_detail AS pd2
+                                         WHERE pd2.deleted = 1 and pd2.tran_out_id = CONCAT(d2.id, '') AND pd2.wallet_id  = #{tranInWalletId}
+                                     ), 0)
+            ORDER BY d2.tran_time DESC
+            LIMIT 1
+            )
+          and d.tran_type = 1 and  d.deleted = 1
+        order by d.tran_time desc
+    </select>
+
+    <select id="supplementPage" resultType="com.semple.manager.base.vo.resp.xhs.EnterXhsOrderTransferRecordRespVo">
+        select
+        t.id,
+        t.tran_time transactionTime,
+        t.tran_type type,
+        t.`tran_in_wallet_id` AS tranInAdvId,
+        t.`tran_in_wallet_name` AS tranInAdvName,
+        t.`tran_out_wallet_id` AS tranOutAdvId,
+        t.`tran_out_wallet_name` AS tranOutAdvName,
+        t.amount,
+        t.rebate_amount paymentAmount,
+        t.cust_id,
+        t.trans_no transNo,
+        xci.cust_name custName,
+        sy.user_name responName,
+        sd.dept_name responseDept,
+        t.tran_voucher payVoucher,
+        t.order_type orderType,
+        t.tran_status tranStatus,
+        t.change_reserve changeReserve,
+        t.reason
+        from tx_wallet_trans_record t
+        left join customer_info xci on t.cust_id = xci.id
+        left join sys_user sy on xci.respons_id = sy.id
+        left join sys_dept sd on sy.dept_id = sd.id
+        where t.`deleted` = 1
+        <if test="param != null">
+            <if test="param.tranStatus != null">
+                AND t.`tran_status` =#{param.tranStatus}
+            </if>
+            <if test="param.tranType != null">
+                AND t.`tran_type` =#{param.tranType}
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and t.tran_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id = #{param.custId}
+            </if>
+            <if test="param.transNo != null and param.transNo != ''">
+                and t.trans_no like concat('%',#{param.transNo},'%')
+            </if>
+            <if test="param.tranInInfo != null and param.tranInInfo != ''">
+                and (t.tran_in_wallet_id like concat('%',#{param.tranInInfo},'%')
+                or t.tran_in_wallet_name like concat('%',#{param.tranInInfo},'%'))
+            </if>
+            <if test="param.tranOutInfo != null and param.tranOutInfo != ''">
+                and (t.tran_out_wallet_id like concat('%',#{param.tranOutInfo},'%')
+                or t.tran_out_wallet_name like concat('%',#{param.tranOutInfo},'%'))
+            </if>
+            <if test="param.orderType != null">
+                AND t.`order_type` =#{param.orderType}
+            </if>
+            <if test="param.corporateId != null">
+                AND xci.`corporate_id` =#{param.corporateId}
+            </if>
+        </if>
+        order by t.tran_time desc
+    </select>
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.WalletTransRecordRespVo">
+        SELECT
+        t.id,
+        t.tran_time tranTime,
+        t.tran_type tranType,
+        case t.tran_type when 1 then '充值' when 2 then '退款' when 3 then '转账' else '充值' end as tranTypeName,
+        CASE WHEN (SELECT id  from agent_config_info s5 WHERE s5.agent_id=t.agent_id and s5.config_type_code='WALLET' and JSON_UNQUOTE(JSON_EXTRACT(s5.config,'$.walletId'))=t.tran_out_wallet_id) IS NULL THEN '客户'ELSE '代理商' END tranOutWalletType,
+        t.tran_out_wallet_id tranOutWalletId,
+        t.tran_out_wallet_name tranOutWalletName,
+        CASE WHEN (SELECT id  from agent_config_info s6 WHERE s6.agent_id=t.agent_id and s6.config_type_code='WALLET' and JSON_UNQUOTE(JSON_EXTRACT(s6.config,'$.walletId'))=t.tran_in_wallet_id) IS NULL THEN '客户'ELSE '代理商' END tranInWalletType,
+        t.tran_in_wallet_id tranInWalletId,
+        t.tran_in_wallet_name tranInWalletName,
+        t.amount amount,
+        (SELECT IFNULL(sum(s3.amount),0) FROM wallet_trans_record_capital_detail s3 WHERE s3.tran_id=t.id and s3.tran_status=1) paidAmount,
+        t.truth_Amount actualRechargeAmount,
+        t.rebate_amount rebateAmount,
+        t.customer_reserve_id customerReserveId,
+        t.cust_id custId,
+        s2.cust_name custName,
+        s3.user_name responsName,
+        s4.dept_name responsDept,
+        t.trans_no transNo,
+        t.tran_voucher tranVoucher,
+        t.rebate_policy rebatePolicy,
+        t.rebate_type_name rebateTypeName,
+        t.order_type orderType,
+        case t.order_type when 1 then '自动交易' when 2 then '手动补录' else '自动交易' end as orderTypeDesc,
+        t.tran_status tranStatus,
+        t.reason reason,
+        case t.tran_status when 1 then '交易成功' when 2 then '交易失败' when 3 then '交易中'  when 4 then '交易部分成功，部分失败' else '交易成功' end as tranStatusDesc
+        FROM tx_wallet_trans_record t
+        LEFT JOIN agent_info s1 on s1.id=t.agent_id and s1.corporate_id=#{corporateId}
+        LEFT JOIN customer_info s2 on s2.id = t.cust_id
+        LEFT JOIN sys_user s3 on s3.id = s2.respons_id
+        LEFT JOIN sys_dept s4 on s4.id = s3.dept_id
+        <where>
+            <if test="tranStatus != null ">
+                t.tran_status=#{tranStatus}
+            </if>
+            <if test="tranType != null ">
+                AND t.tran_type=#{tranType}
+            </if>
+            <if test="tranStartTime != null and tranEndTime != null ">
+                AND t.tran_time >=#{tranStartTime} AND t.tran_time&lt;#{tranEndTime}
+            </if>
+            <if test="custId != null and custId != ''">
+                AND t.cust_id=#{custId}
+            </if>
+            <if test="tranInWalletName != null and tranInWalletName != ''">
+                AND (t.tran_in_wallet_name LIKE CONCAT('%',#{tranInWalletName},'%') or t.tran_in_wallet_id=#{tranInWalletName})
+            </if>
+            <if test="tranOutWalletName != null and tranOutWalletName != ''">
+                AND (t.tran_out_wallet_name LIKE CONCAT('%',#{tranOutWalletName},'%') or t.tran_out_wallet_id=#{tranOutWalletName})
+            </if>
+            <if test="transNo != null and transNo != ''">
+                AND t.trans_no=#{transNo}
+            </if>
+            <if test="orderType != null">
+                AND t.order_type=#{orderType}
+            </if>
+            <if test="agents != null">
+                AND t.`agent_id` IN
+                <foreach collection="agents" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY t.tran_time DESC, t.id DESC
+    </select>
+
+
+    <select id="queryRechagreList" resultType="com.semple.manager.base.vo.resp.GetRechargeRespVo" parameterType="java.lang.Long">
+        select
+            d.id,
+            d.cust_id as custId,
+            d.agent_id as agentId,
+            d.agent_name as agentName,
+            d.trans_no as transNo,
+            t.tran_voucher as tranVoucher,
+            d.amount as amount,
+            d.rebate_amount as rebateAmount,
+            d.customer_reserve_id as customerReserveId,
+            (select c.name FROM `customer_reserve_acct` AS c where c.id =  d.customer_reserve_id and c.`deleted` = 1) as customerReserveName,
+            t.tran_in_wallet_id as tranInAdvId,
+            t.tran_in_wallet_name as tranInAdvName,
+            t.tran_out_wallet_id as tranOutAdvId,
+            t.tran_out_wallet_name as tranOutAdvName,
+            d.rebate_policy as rebatePolicy,
+            d.rebate_type_name as  rebateTypeName,
+            t.tran_time as tranTime,
+            ifnull((select sum(pd.amount) from wallet_trans_record_detail as pd where pd.tran_out_id = d.trans_no and pd.wallet_id  = #{walletId}),0) as refundAmount
+        from tx_wallet_trans_record_detail as d left join tx_wallet_trans_record as t on (d.tran_id  = t.id)  where d.wallet_id  = #{walletId}
+                                                                                                          and d.customer_reserve_id = (SELECT  rd.`customer_reserve_id` FROM wallet_trans_record_detail AS rd WHERE rd.deleted = 1 AND rd.tran_type  = 1 AND rd.wallet_id = #{walletId} ORDER BY rd.tran_time DESC LIMIT 1)
+                                                                                                          and d.tran_type = 1 and  d.deleted = 1   order by d.tran_time desc
+
+    </select>
+</mapper>

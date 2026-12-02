@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.ServiceFeesSettleMapper">
+
+
+    <select id="queryList" parameterType="com.semple.manager.base.vo.req.QuerySettleListReqVo" resultType="com.semple.manager.base.vo.resp.SettleListRespVo">
+        select s.id,
+               s.cust_id                                                                         as custId,
+               c.cust_name                                                                       as custName,
+               c.tags                                                                         as  tagStr,
+               c.respons_id                                                                      as responsId,
+               (select u.user_name from sys_user as u where u.id = c.respons_id)                 as responsName,
+               (select dept.dept_name
+                from sys_dept dept
+                where dept.id = (select u.dept_id from sys_user as u where u.id = c.respons_id)) as deptName,
+               CONCAT( DATE_FORMAT(s.settle_start_time, '%Y-%m-%d') ,'至', DATE_FORMAT(s.settle_end_time, '%Y-%m-%d')) as settleTime,
+               r.`name`                                                                          as reserveFundName,
+               (select count(*) from settle_adv_info as adv where adv.settle_id = s.id) AS advCount,
+               s.customer_reserve_id                                                             as reserveFundId,
+               s.total_amount                                                                    as totalAmount,
+               s.add_adv_type                                                                    as addAdvType,
+               s.approval_status                                                                 as approvalStatus,
+               s.calculate_type                                                                  as calculateType,
+               businessType.dict_item_name                                                       as approvalStatusDes,
+               s.remark,
+               s.submit_person                                                                   as submitPerson,
+               (select u.user_name from sys_user as u where u.id = s.submit_person)              as submitPersonName,
+               DATE_FORMAT(s.submit_time, '%Y-%m-%d %H:%i')                                      as submitTime,
+               s.create_by                                                                       as createBy,
+               (select u.user_name from sys_user as u where u.id = s.create_by)                  as createByName,
+               DATE_FORMAT(s.create_time, '%Y-%m-%d %H:%i')                                      as createTime
+        from service_fees_settle as s
+                 left join customer_info as c on (s.cust_id = c.id)
+                 left join customer_reserve_acct as r on (s.customer_reserve_id = r.id)
+                 LEFT JOIN sys_dict_item businessType ON businessType.dict_type_code='APPROVAL_STATUS' AND  businessType.dict_item_value=s.approval_status
+        <where>
+            s.deleted = 1
+            <if test="querySettleListReqVo.isDraft != null and querySettleListReqVo.isDraft != ''">
+                and  s.is_draft = #{querySettleListReqVo.isDraft}
+            </if>
+            <if test="querySettleListReqVo.id != null and querySettleListReqVo.id != ''">
+                and  s.id = #{querySettleListReqVo.id}
+            </if>
+            <if test="querySettleListReqVo.corporateId != null">
+                and c.corporate_id = #{querySettleListReqVo.corporateId}
+            </if>
+            <if test="querySettleListReqVo.approvalStatus != null and querySettleListReqVo.approvalStatus  != ''">
+                and s.approval_status = #{querySettleListReqVo.approvalStatus}
+            </if>
+            <if test="querySettleListReqVo.custId != null and querySettleListReqVo.custId != ''">
+                and s.cust_id = #{querySettleListReqVo.custId}
+            </if>
+            <if test="querySettleListReqVo.settleStartTime != null and querySettleListReqVo.settleStartTime !=  ''">
+                and s.settle_start_time <![CDATA[ >= ]]> #{querySettleListReqVo.settleStartTime}
+            </if>
+            <if test="querySettleListReqVo.settleEndTime != null and querySettleListReqVo.settleEndTime != ''">
+                and s.settle_end_time <![CDATA[<=]]> #{querySettleListReqVo.settleEndTime}
+            </if>
+            <if test="querySettleListReqVo.custTag!=null">
+                and JSON_CONTAINS(c.tags, CONCAT('"',#{querySettleListReqVo.custTag},'"'))
+            </if>
+        </where>
+        <choose>
+            <when test="querySettleListReqVo.isDraft != null and querySettleListReqVo.isDraft == '0'">
+                order by s.submit_time desc
+            </when>
+            <otherwise>
+                order by s.create_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <delete id="deleteById" parameterType="String">
+        delete from service_fees_settle where id = #{id}
+    </delete>
+
+
+    <select id="queryById" resultType="com.semple.manager.base.vo.resp.SettleListRespVo" parameterType="String">
+        select s.id,
+               s.cust_id                                                                         as custId,
+               c.cust_name                                                                       as custName,
+               c.respons_id                                                                      as responsId,
+               (select u.user_name from sys_user as u where u.id = c.respons_id)                 as responsName,
+               (select dept.dept_name
+                from sys_dept dept
+                where dept.id = (select u.dept_id from sys_user as u where u.id = c.respons_id)) as deptName,
+               CONCAT( DATE_FORMAT(s.settle_start_time, '%Y-%m-%d') ,'至', DATE_FORMAT(s.settle_end_time, '%Y-%m-%d')) as settleTime,
+               r.`name`                                                                          as reserveFundName,
+               (select count(*) from settle_adv_info as adv where adv.settle_id = s.id)          AS advCount,
+               s.customer_reserve_id                                                             as reserveFundId,
+               s.total_amount                                                                    as totalAmount,
+               s.add_adv_type                                                                    as addAdvType,
+               s.approval_status                                                                 as approvalStatus,
+               s.calculate_type                                                                  as calculateType,
+               s.remark,
+               s.submit_person                                                                   as submitPerson,
+               (select u.user_name from sys_user as u where u.id = s.submit_person)              as submitPersonName,
+               DATE_FORMAT(s.submit_time, '%Y-%m-%d %H:%i')                                      as submitTime,
+               s.create_by                                                                       as createBy,
+               (select u.user_name from sys_user as u where u.id = s.create_by)                  as createByName,
+               DATE_FORMAT(s.create_time, '%Y-%m-%d %H:%i')                                      as createTime
+        from service_fees_settle as s
+                 left join customer_info as c on (s.cust_id = c.id)
+                 left join customer_reserve_acct as r on (s.customer_reserve_id = r.id)
+        where s.id = #{id}
+    </select>
+    <select id="sumAmount" resultType="java.math.BigDecimal">
+        select
+         COALESCE(SUM(s.total_amount),0)
+        from service_fees_settle as s
+        left join customer_info as c on (s.cust_id = c.id)
+        <where>
+            s.deleted = 1
+            <if test="param.corporateId != null">
+                and c.corporate_id = #{param.corporateId}
+            </if>
+            <if test="param.approvalStatus != null and param.approvalStatus  != ''">
+                and s.approval_status = #{param.approvalStatus}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and s.cust_id = #{param.custId}
+            </if>
+            <if test="param.settleStartTime != null and param.settleStartTime !=  ''">
+                and s.settle_start_time <![CDATA[ >= ]]> #{querySettleListReqVo.settleStartTime}
+            </if>
+            <if test="param.settleEndTime != null and param.settleEndTime != ''">
+                and s.settle_end_time <![CDATA[<=]]> #{querySettleListReqVo.settleEndTime}
+            </if>
+            <if test="param.custTag!=null">
+                and JSON_CONTAINS(cust.tags, CONCAT('"',#{querySettleListReqVo.custTag},'"'))
+            </if>
+        </where>
+    </select>
+</mapper>

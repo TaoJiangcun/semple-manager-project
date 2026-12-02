@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsAveragePointMapper">
+    <select id="getXhsAveragePointListByDay" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT DATE_FORMAT(data_date,'%Y-%c/%e')dateStr, average_point FROM xhs_average_point where corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} order by data_date asc
+    </select>
+    <select id="getXhsAveragePointListByWeek" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT YEARWEEK(data_date, 1) AS dateStr, avg(average_point) averagePoint FROM xhs_average_point WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} GROUP BY YEARWEEK(data_date,1) ORDER BY YEARWEEK(data_date,1) asc
+    </select>
+    <select id="getXhsAveragePointListBySingleMonth" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT DATE_FORMAT(data_date,'%Y-%m') AS dateStr, avg(average_point) averagePoint FROM xhs_average_point WHERE corporate_id = #{corporateId} and  data_date between #{startDate} and #{endDate} GROUP BY DATE_FORMAT(data_date,'%Y-%m') ORDER BY DATE_FORMAT(data_date,'%Y-%m') asc
+    </select>
+    <select id="getXhsAveragePointListByBiMonth" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT
+            CONCAT(MAX(YEAR(data_date)), '年',
+                MAX(CASE
+                    WHEN MONTH(data_date) IN (1,2) THEN '1,2月'
+                    WHEN MONTH(data_date) IN (3,4) THEN '3,4月'
+                    WHEN MONTH(data_date) IN (5,6) THEN '5,6月'
+                    WHEN MONTH(data_date) IN (7,8) THEN '7,8月'
+                    WHEN MONTH(data_date) IN (9,10) THEN '9,10月'
+                    WHEN MONTH(data_date) IN (11,12) THEN '11,12月'
+                END)
+            ) AS dateStr,
+            avg(average_point) AS averagePoint
+        FROM xhs_average_point
+        WHERE corporate_id = #{corporateId} and  data_date between #{startDate} and #{endDate}
+        GROUP BY
+            YEAR(data_date),
+            CASE
+                WHEN MONTH(data_date) IN (1,2) THEN 1
+                WHEN MONTH(data_date) IN (3,4) THEN 2
+                WHEN MONTH(data_date) IN (5,6) THEN 3
+                WHEN MONTH(data_date) IN (7,8) THEN 4
+                WHEN MONTH(data_date) IN (9,10) THEN 5
+                WHEN MONTH(data_date) IN (11,12) THEN 6
+            END
+        ORDER BY
+            YEAR(data_date) ASC,
+            CASE
+                WHEN MONTH(data_date) IN (1,2) THEN 1
+                WHEN MONTH(data_date) IN (3,4) THEN 2
+                WHEN MONTH(data_date) IN (5,6) THEN 3
+                WHEN MONTH(data_date) IN (7,8) THEN 4
+                WHEN MONTH(data_date) IN (9,10) THEN 5
+                WHEN MONTH(data_date) IN (11,12) THEN 6
+            END ASC
+    </select>
+
+    <select id="getXhsAveragePointListByDayPage" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT DATE_FORMAT(data_date,'%Y-%c/%e')dateStr, average_point FROM xhs_average_point where corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} order by data_date desc
+    </select>
+    <select id="getXhsAveragePointListByWeekPage" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT YEARWEEK(data_date, 1) AS dateStr, avg(average_point) averagePoint FROM xhs_average_point WHERE corporate_id = #{corporateId} and data_date between #{startDate} and #{endDate} GROUP BY YEARWEEK(data_date,1) ORDER BY YEARWEEK(data_date,1) DESC
+    </select>
+    <select id="getXhsAveragePointListBySingleMonthPage" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT DATE_FORMAT(data_date,'%Y-%m') AS dateStr, avg(average_point) averagePoint FROM xhs_average_point WHERE corporate_id = #{corporateId} and  data_date between #{startDate} and #{endDate} GROUP BY DATE_FORMAT(data_date,'%Y-%m') ORDER BY DATE_FORMAT(data_date,'%Y-%m') DESC
+    </select>
+    <select id="getXhsAveragePointListByBiMonthPage" resultType="com.semple.manager.report.vo.resp.XhsAveragePointRespVo">
+        SELECT
+            CONCAT(MAX(YEAR(data_date)), '年',
+                MAX(CASE
+                WHEN MONTH(data_date) IN (1,2) THEN '1,2月'
+                WHEN MONTH(data_date) IN (3,4) THEN '3,4月'
+                WHEN MONTH(data_date) IN (5,6) THEN '5,6月'
+                WHEN MONTH(data_date) IN (7,8) THEN '7,8月'
+                WHEN MONTH(data_date) IN (9,10) THEN '9,10月'
+                WHEN MONTH(data_date) IN (11,12) THEN '11,12月'
+            END)
+        ) AS dateStr,
+            avg(average_point) AS averagePoint
+        FROM xhs_average_point
+        WHERE corporate_id = #{corporateId} and  data_date between #{startDate} and #{endDate}
+        GROUP BY
+            YEAR(data_date),
+            CASE
+            WHEN MONTH(data_date) IN (1,2) THEN 1
+            WHEN MONTH(data_date) IN (3,4) THEN 2
+            WHEN MONTH(data_date) IN (5,6) THEN 3
+            WHEN MONTH(data_date) IN (7,8) THEN 4
+            WHEN MONTH(data_date) IN (9,10) THEN 5
+            WHEN MONTH(data_date) IN (11,12) THEN 6
+        END
+        ORDER BY
+            YEAR(data_date) DESC,
+            CASE
+            WHEN MONTH(data_date) IN (1,2) THEN 1
+            WHEN MONTH(data_date) IN (3,4) THEN 2
+            WHEN MONTH(data_date) IN (5,6) THEN 3
+            WHEN MONTH(data_date) IN (7,8) THEN 4
+            WHEN MONTH(data_date) IN (9,10) THEN 5
+            WHEN MONTH(data_date) IN (11,12) THEN 6
+        END DESC
+    </select>
+</mapper>

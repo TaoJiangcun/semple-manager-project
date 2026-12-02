@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsRebateInsertApprovalDetailMapper">
+    <select id="findInPendingApprovalByAdvertiserAcctInfoIds" resultType="java.lang.String">
+        SELECT s4.sub_advertiser_id
+        FROM xhs_rebate_insert_approval_detail t
+        LEFT JOIN xhs_advertiser_acct_info s4 on s4.id = t.advertiser_acct_info_id
+        LEFT JOIN xhs_rebate_insert_approval s1 on s1.id = t.xhs_rebate_insert_approval_id
+        LEFT JOIN customer_info s2 on s2.id = s1.cust_id
+        WHERE s1.deleted = 1
+        AND s2.corporate_id = #{corporateId}
+        AND s1.approval_status_code = 'PENDING_APPROVAL'
+        AND t.id in (
+        <foreach collection="advertiserAcctInfoIds" item="advertiserAcctInfoId" separator=",">
+            #{advertiserAcctInfoId}
+        </foreach>
+        )
+    </select>
+    <select id="findLinkedSubAdvertiserIds" resultType="java.lang.String">
+        SELECT s2.sub_advertiser_id
+        FROM xhs_rebate_insert_approval_detail t
+                 LEFT JOIN xhs_advertiser_acct_info s2 on s2.id = t.advertiser_acct_info_id
+                 LEFT JOIN xhs_rebate_insert_approval s1 on s1.id = t.xhs_rebate_insert_approval_id
+        WHERE s1.deleted = 1
+          AND t.xhs_rebate_insert_approval_id = #{rebateInsertApprovalId}
+    </select>
+
+    <select id="queryCountByEffectiveStatusAndAcctId" resultType="java.lang.Long">
+        select count(1) from xhs_rebate_insert_approval_detail t1
+        left join xhs_rebate_insert_approval t2 on t1.xhs_rebate_insert_approval_id = t2.id
+        where t1.deleted = 1 and t2.deleted = 1
+        and t1.advertiser_acct_info_id = #{advertiserAcctInfoId} and t2.approval_status_code in
+        <foreach collection="approvalStatusCodes" item="approvalStatusCode" open="(" close=")" separator=",">
+            #{approvalStatusCode}
+        </foreach>
+    </select>
+</mapper>

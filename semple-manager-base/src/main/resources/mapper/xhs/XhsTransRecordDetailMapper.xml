@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsTransRecordDetailMapper">
+
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO xhs_trans_record_detail (
+        cust_id,
+        advertiser_id,
+        advertiser_name,
+        system_tag_name,
+        system_tag_id,
+        acct_type_name,
+        acct_type_id,
+        customer_reserve_name,
+        customer_reserve_id,
+        industry_class_name,
+        industry_class_id,
+        agent_name,
+        agent_id,
+        platform_name,
+        amount,
+        rebate_amount,
+        rebate_policy,
+        rebate_type_name,
+        trans_no,
+        tran_out_id,
+        tran_id,
+        tran_time,
+        tran_type
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.custId},
+            #{data.advertiserId},
+            #{data.advertiserName},
+            #{data.systemTagName},
+            #{data.systemTagId},
+            #{data.acctTypeName},
+            #{data.acctTypeId},
+            #{data.customerReserveName},
+            #{data.customerReserveId},
+            #{data.industryClassName},
+            #{data.industryClassId},
+            #{data.agentName},
+            #{data.agentId},
+            #{data.platformName},
+            #{data.amount},
+            #{data.rebateAmount},
+            #{data.rebatePolicy},
+            #{data.rebateTypeName},
+            #{data.transNo},
+            #{data.tranOutId},
+            #{data.tranId},
+            #{data.tranTime},
+            #{data.tranType}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="queryList" parameterType="com.semple.manager.base.vo.req.QueryTransDetailReqVo" resultType="com.semple.manager.base.vo.resp.QueryTransDetailRespVo">
+        select
+            d.`id`,
+            DATE_FORMAT(d.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+            (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+            d.`advertiser_id` as advertiserId,
+            d.`advertiser_name` as advertiserName,
+            d.`amount`,
+            d.`rebate_policy` as rebatePolicy,
+            d.`rebate_type_name` as rebateTypeName,
+            d.`rebate_amount` as rebateAmount,
+            d.`cust_id` as custId,
+            c.cust_name  as custName,
+            (SELECT u.user_name FROM `sys_user` AS u WHERE u.id =  c.`respons_id`) responsName,
+            d.`customer_reserve_id` as customerReserveId,
+            if(ra.deleted = 1,ra.`NAME`,concat(ra.`NAME`,'（已删除）')) as customerReserveName,
+            d.`agent_name` as agentName,
+            d.`acct_type_name` as acctTypeClassName,
+            d.`system_tag_name` as systemTagName,
+            d.`industry_class_name` as industryClassName,
+            d.`trans_no` as transNo,
+            d.`tran_out_id` as tranOutId
+        from `xhs_trans_record_detail` as d
+            INNER JOIN customer_info AS c ON (d.cust_id = c.`id`)
+            left join customer_reserve_acct as ra on ra.id = d.customer_reserve_id
+        where d.`deleted` = 1
+            <if test="queryTransDetailReqVo.tranType != null and queryTransDetailReqVo.tranType != ''">
+                and d.`tran_type`= #{queryTransDetailReqVo.tranType}
+            </if>
+            <if test="queryTransDetailReqVo.custId != null and queryTransDetailReqVo.custId != ''">
+                and d.`cust_id`= #{queryTransDetailReqVo.custId}
+            </if>
+            <if test="queryTransDetailReqVo.agentId != null">
+                and d.`agent_id`= #{queryTransDetailReqVo.agentId}
+            </if>
+            <if test="queryTransDetailReqVo.acctTypeId != null">
+                and d.`acct_type_id`= #{queryTransDetailReqVo.acctTypeId}
+            </if>
+            <if test="queryTransDetailReqVo.industryClassId != null">
+                and d.`industry_class_id`= #{queryTransDetailReqVo.industryClassId}
+            </if>
+            <if test="queryTransDetailReqVo.systemTagId != null">
+                and d.`system_tag_id`= #{queryTransDetailReqVo.systemTagId}
+            </if>
+            <if test="queryTransDetailReqVo.transNo != null and queryTransDetailReqVo.transNo != ''">
+                and d.`trans_no`= #{queryTransDetailReqVo.transNo}
+            </if>
+            <if test="queryTransDetailReqVo.advertiserName != null and queryTransDetailReqVo.advertiserName != ''">
+                and d.`advertiser_name` like concat ('%',#{queryTransDetailReqVo.advertiserName} ,'%')
+            </if>
+            <if test="queryTransDetailReqVo.advertiserId != null">
+                and d.`advertiser_id`= #{queryTransDetailReqVo.advertiserId}
+            </if>
+            <if test="queryTransDetailReqVo.tranStartTime != null and  queryTransDetailReqVo.tranStartTime != ''">
+                and d.`tran_time` <![CDATA[ >= ]]> #{queryTransDetailReqVo.tranStartTime}
+            </if>
+            <if test="queryTransDetailReqVo.tranEndTime != null and  queryTransDetailReqVo.tranEndTime != ''">
+                and d.`tran_time` <![CDATA[ <= ]]> #{queryTransDetailReqVo.tranEndTime}
+            </if>
+            <if test="queryTransDetailReqVo.corporateId != null">
+                AND c.`corporate_id` =#{queryTransDetailReqVo.corporateId}
+            </if>
+            order by d.`tran_time` desc
+    </select>
+
+
+    <select id="queryAll" parameterType="com.semple.manager.base.vo.req.QueryTransDetailReqVo" resultType="com.semple.manager.base.bean.vo.ExportTransDetailVo">
+        select
+            DATE_FORMAT(d.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+            (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+            d.`advertiser_id` as advertiserId,
+            d.`advertiser_name` as advertiserName,
+            d.`amount`,
+            d.`rebate_policy` as rebatePolicy,
+            d.`rebate_type_name` as rebateTypeName,
+            d.`rebate_amount` as rebateAmount,
+            c.cust_name as custName,
+            (SELECT u.user_name FROM `sys_user` AS u WHERE u.id = c.`respons_id`) responsName,
+            d.`customer_reserve_id` as customerReserveId,
+            d.`agent_name` as agentName,
+            d.`acct_type_name` as acctTypeClassName,
+            d.`system_tag_name` as systemTagName,
+            d.`industry_class_name` as industryClassName,
+            d.`trans_no` as transNo,
+            d.`tran_out_id` as tranOutId
+        from `xhs_trans_record_detail` as d
+            INNER JOIN customer_info AS c ON (d.cust_id = c.`id`)
+        where d.`deleted` = 1 and c.`deleted` = 1
+            <if test="queryTransDetailReqVo.tranType != null">
+                and d.`tran_type`= #{queryTransDetailReqVo.tranType}
+            </if>
+            <if test="queryTransDetailReqVo.custId != null and queryTransDetailReqVo.custId != ''">
+                and d.`cust_id`= #{queryTransDetailReqVo.custId}
+            </if>
+            <if test="queryTransDetailReqVo.agentId != null">
+                and d.`agent_id`= #{queryTransDetailReqVo.agentId}
+            </if>
+            <if test="queryTransDetailReqVo.acctTypeId != null">
+                and d.`acct_type_id`= #{queryTransDetailReqVo.acctTypeId}
+            </if>
+            <if test="queryTransDetailReqVo.industryClassId != null">
+                and d.`industry_class_id`= #{queryTransDetailReqVo.industryClassId}
+            </if>
+            <if test="queryTransDetailReqVo.systemTagId != null">
+                and d.`system_tag_id`= #{queryTransDetailReqVo.systemTagId}
+            </if>
+            <if test="queryTransDetailReqVo.transNo != null">
+                and d.`trans_no`= #{queryTransDetailReqVo.transNo}
+            </if>
+            <if test="queryTransDetailReqVo.advertiserName != null and queryTransDetailReqVo.advertiserName != ''">
+                and d.`advertiser_name` like concat ('%',#{queryTransDetailReqVo.advertiserName} ,'%')
+            </if>
+            <if test="queryTransDetailReqVo.advertiserId != null">
+                and d.`advertiser_id`= #{queryTransDetailReqVo.advertiserId}
+            </if>
+            <if test="queryTransDetailReqVo.tranStartTime != null and  queryTransDetailReqVo.tranStartTime != ''">
+                and d.`tran_time` <![CDATA[ >= ]]> #{queryTransDetailReqVo.tranStartTime}
+            </if>
+            <if test="queryTransDetailReqVo.tranEndTime != null and  queryTransDetailReqVo.tranEndTime != ''">
+                and d.`tran_time` <![CDATA[ <= ]]> #{queryTransDetailReqVo.tranEndTime}
+            </if>
+            <if test="queryTransDetailReqVo.corporateId != null">
+                AND c.`corporate_id` =#{queryTransDetailReqVo.corporateId}
+            </if>
+            order by d.`tran_time` desc
+    </select>
+
+
+
+    <select id="getRebateInfo" resultType="com.semple.manager.base.vo.resp.GetTransRecordRebateRespVo">
+        select (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+               d.`advertiser_id`                                                                   as advertiserId,
+               d.`advertiser_name`                                                                 as advertiserName,
+               d.`agent_name`                                                                      as agentName,
+               d.`amount`,
+               d.`rebate_type_name`                                                                as rebateTypeName,
+               d.`rebate_amount`                                                                   as rebateAmount,
+               d.`rebate_policy`                                                                   as rebatePolicy,
+               d.`agent_name`                                                                      as agentName,
+               d.`customer_reserve_name`                                                           as customerReserveName,
+               d.`customer_reserve_id`                                                             as customerReserveId,
+               d.`acct_type_name`                                                                  as acctTypeClassName,
+               d.`system_tag_name`                                                                 as systemTagName,
+               d.`industry_class_name`                                                             as industryClassName
+        from xhs_trans_record_detail as d
+        where d.`deleted` = 1
+          and d.`tran_id` = #{id}
+        order by d.tran_time desc
+    </select>
+    <select id="queryPage" resultType="com.semple.manager.base.vo.resp.QueryTransDetailRespVo">
+        select (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+               d.`advertiser_id`                                                                   as advertiserId,
+               d.`advertiser_name`                                                                 as advertiserName,
+               d.`agent_name`                                                                      as agentName,
+               d.`amount`,
+               d.`rebate_type_name`                                                                as rebateTypeName,
+               d.`rebate_amount`                                                                   as rebateAmount,
+               d.`rebate_policy`                                                                   as rebatePolicy,
+               d.`agent_name`                                                                      as agentName,
+               d.`customer_reserve_name`                                                           as customerReserveName,
+               d.`customer_reserve_id`                                                             as customerReserveId,
+               d.`acct_type_name`                                                                  as acctTypeClassName,
+               IF(xcra.business_type = 'BUSINESS_TO_BUSINESS', '对公', '对私')                      as customerReserveType,
+               d.`system_tag_name`                                                                 as systemTagName,
+               d.`industry_class_name`                                                             as industryClassName,
+               d.cust_id                                                                           as custId,
+               d.tran_id                                                                           as transNo,
+               d.tran_out_id                                                                       as tranOutId,
+               xci.cust_name                                                                       as custName,
+               u.user_name                                                                         as responsName,
+               DATE_FORMAT(d.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime
+        from xhs_trans_record_detail as d
+                 LEFT JOIN xhs_trans_record xtr ON xtr.id= d.tran_id
+                 LEFT JOIN customer_reserve_acct xcra ON xcra.id = d.customer_reserve_id
+                 LEFT JOIN customer_info xci  ON xci.id = d.cust_id
+                 LEFT JOIN sys_user u ON u.id = xci.respons_id
+                 LEFT JOIN agent_info ai ON ai.id = d.agent_id
+        where d.deleted=1 and xtr.deleted=1 and ai.corporate_id=#{supplementPageReqVo.corporateId}
+        <if test="supplementPageReqVo.transRecordId != null">
+          and d.tran_type=#{supplementPageReqVo.tranType}
+        </if>
+        <if test="supplementPageReqVo.tranStatus != null">
+          and xtr.tran_status=#{supplementPageReqVo.tranStatus}
+        </if>
+        <if test="supplementPageReqVo.startTime!=null and supplementPageReqVo.startTime!=''">
+           and d.tran_time &gt;= #{supplementPageReqVo.startTime}
+        </if>
+        <if test="supplementPageReqVo.endTime!=null and supplementPageReqVo.endTime!=''">
+            and d.tran_time &lt;= #{supplementPageReqVo.endTime}
+        </if>
+        <if test="supplementPageReqVo.custId!=null and supplementPageReqVo.custId!=''">
+            and d.cust_id=#{supplementPageReqVo.custId}
+        </if>
+        <if test="supplementPageReqVo.orderType!=null">
+            and xtr.order_type=#{supplementPageReqVo.orderType}
+        </if>
+        <if test="supplementPageReqVo.transRecordId!=null">
+            and d.tran_id=#{supplementPageReqVo.transRecordId}
+        </if>
+        <if test="supplementPageReqVo.tranOutInfo">
+            and (xtr.tran_out_adv_id=#{supplementPageReqVo.tranOutInfo} or xtr.tran_out_adv_name like concat('%',#{supplementPageReqVo.tranOutInfo},'%'))
+        </if>
+        <if test="supplementPageReqVo.tranInInfo">
+            and (xtr.tran_in_adv_id= #{supplementPageReqVo.tranInInfo} or xtr.tran_in_adv_name like concat('%',#{supplementPageReqVo.tranInInfo},'%'))
+        </if>
+        <if test="supplementPageReqVo.agentIds != null">
+            AND d.`agent_id` IN
+            <foreach collection="supplementPageReqVo.agentIds" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+</mapper>

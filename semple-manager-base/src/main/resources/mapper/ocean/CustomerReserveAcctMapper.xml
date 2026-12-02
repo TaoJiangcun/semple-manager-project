@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustomerReserveAcctMapper">
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryCustomerReserveAcctListRespVo">
+        SELECT
+            t.name,
+            businessType.dict_item_name businessName,
+            t.id,
+            (t.reserve_amount-t.used_advances_amount-t.frozen_amount) as totalAmount,
+            t.reserve_amount reserveAmount,
+            t.used_advances_amount usedAdvancesAmount,
+            t.frozen_amount frozenAmount,
+            custInfo.id custId,
+            custInfo.cust_name custName,
+            user.user_name createBy
+        FROM customer_reserve_acct t
+                 LEFT JOIN customer_info custInfo ON custInfo.id = t.cust_id
+                 LEFT JOIN sys_dict_item businessType ON businessType.dict_type_code='BUSINESS_TYPE' AND  businessType.dict_item_value=t.business_type
+                 LEFT JOIN sys_user user ON user.id = t.create_by
+        where t.deleted = 1
+        and custInfo.corporate_id = #{corporateId}
+        <if test="custId != null and custId != ''">
+            and t.cust_id = #{custId}
+        </if>
+        <if test="reserveAcctName != null and reserveAcctName != ''">
+            and (t.name like concat('%',#{reserveAcctName},'%') or t.id like concat('%',#{reserveAcctName},'%'))
+        </if>
+        <if test="mediumId != null and mediumId != ''">
+            and custInfo.medium_id = #{mediumId}
+        </if>
+        <if test="endTime != null and endTime != ''">
+            and t.create_time <![CDATA[<=]]> #{endTime}
+        </if>
+        order by t.create_time desc
+    </select>
+
+    <select id="queryByCustId" parameterType="java.lang.String" resultType="com.semple.manager.base.vo.resp.GetCustReserveAcctRespVo">
+        select
+        c.id,
+        c.cust_id as custId,
+        c.name,
+        (c.reserve_amount - c.used_advances_amount - c.frozen_amount) as totalAmount,
+        c.reserve_amount reserveAmount,
+        c.used_advances_amount usedAdvancesAmount,
+        c.`frozen_amount` as frozenAmount,
+        c.`business_type` as businessType
+        FROM `customer_reserve_acct` AS c where c.`deleted` = 1  AND c.`cust_id` = #{custId}
+        <if test="businessType !=null and businessType != ''">
+            and  c.`business_type` = #{businessType}
+        </if>
+    </select>
+
+    <select id="getReserveAmount" parameterType="java.lang.String" resultType="com.semple.manager.base.vo.req.GetReserveAmoutRespVo">
+        SELECT r.id,
+               (r.`total_amount`- r.`frozen_amount`) as availableAmout,
+               r.`name` as name,
+               r.`cust_id` as custId
+        FROM `customer_reserve_acct` AS r WHERE r.`deleted` = 1 AND r.`id` = #{id}
+    </select>
+
+    <update id="updateIncrFrozenAmount">
+        UPDATE `customer_reserve_acct` AS r SET r.`frozen_amount` =   r.`frozen_amount`+ #{amount}  WHERE r.`id` = #{id}
+    </update>
+
+
+    <update id="updateReduceFrozenAmount">
+        UPDATE `customer_reserve_acct` AS r SET r.`frozen_amount` =   r.`frozen_amount`- #{amount}  WHERE r.`id` = #{id}
+    </update>
+
+
+    <update id="updateReduceTotalAmount">
+        UPDATE `customer_reserve_acct` AS r SET r.`total_amount` = r.`total_amount` - #{amount}, r.`frozen_amount` =   r.`frozen_amount`- #{amount}  WHERE r.`id` = #{id}
+    </update>
+
+    <update id="updateIncrTotalAmount">
+        UPDATE `customer_reserve_acct` AS r SET r.`total_amount` = r.`total_amount` + #{amount}  WHERE r.`id` = #{id}
+    </update>
+
+    <select id="queryByIds" resultType="com.semple.manager.base.bean.ocean.CustomerReserveAcct">
+        select * from customer_reserve_acct where id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+
+
+    <select id="getReserveAcctByRechargeId" resultType="com.semple.manager.base.vo.resp.GetReserveAcctRespVo">
+        select
+            d.id,
+            d.cust_id as custId,
+            d.`name`,
+            d.reserve_amount as reserveAmount,
+            d.used_advances_amount as usedAdvancesAmount,
+            d.frozen_amount as frozenAmount,
+            d.business_type as businessType
+        from `customer_reserve_acct` AS d
+        where d.deleted = 1 AND d.id = (SELECT  rd.`customer_reserve_id` FROM trans_record_detail AS rd WHERE rd.deleted = 1 AND rd.tran_type  = 1 AND rd.advertiser_id = #{advertiserId} and rd.agent_id = #{agentId} ORDER BY rd.tran_time DESC LIMIT 1)
+    </select>
+
+
+
+    <select id="getSecondReserveAcctByRechargeId" resultType="com.semple.manager.base.vo.resp.GetReserveAcctRespVo">
+        select
+            d.id,
+            d.cust_id as custId,
+            d.`name`,
+            d.reserve_amount as reserveAmount,
+            d.used_advances_amount as usedAdvancesAmount,
+            d.frozen_amount as frozenAmount,
+            d.business_type as businessType
+        from `customer_reserve_acct` AS d
+        where d.deleted = 1 AND d.id = (SELECT  rd.`customer_reserve_id` FROM trans_record_ocean_detail_new_secondary AS rd WHERE rd.deleted = 1 AND rd.tran_type  = 1 AND rd.advertiser_id = #{advertiserId} and rd.agent_id = #{agentId} ORDER BY rd.tran_time DESC LIMIT 1)
+    </select>
+
+
+    <update id="updateReserveAmount" parameterType="com.semple.manager.base.bean.ocean.CustomerReserveAcct">
+        UPDATE `customer_reserve_acct` AS r SET r.`reserve_amount` =   #{reserveAmount}, r.`used_advances_amount` =   #{usedAdvancesAmount} ,update_time = now() WHERE r.`id` = #{id}
+    </update>
+    <select id="queryUsedAdvancesAmountByCustIds" resultType="com.semple.manager.base.vo.resp.ocean.QueryCustReserveAcctAmountRespVo">
+        SELECT cust_id, coalesce(sum(used_advances_amount),0) as amount FROM customer_reserve_acct
+            where deleted=1
+              <if test="custIds != null and custIds.size() > 0">
+                and cust_id in
+                <foreach item="custId" collection="custIds" open="(" separator="," close=")">
+                    #{custId}
+                </foreach>
+            </if>
+        group by cust_id
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.semple.manager.base.bean.ocean.CustomerReserveAcct">
+        select
+            id,
+            cust_id as custId,
+            name,
+            reserve_amount as reserveAmount,
+            used_advances_amount as usedAdvancesAmount,
+            frozen_amount as frozenAmount,
+            business_type as businessType,
+            version as version,
+            deleted as deleted,
+            create_by as createBy,
+            create_time as createTime,
+            update_by as updateBy,
+            update_time as updateTime
+        from customer_reserve_acct where id = #{id} for update
+    </select>
+</mapper>

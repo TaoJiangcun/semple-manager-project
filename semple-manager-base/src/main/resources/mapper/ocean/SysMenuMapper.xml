@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.SysMenuMapper">
+
+
+    <select id="getRoleMenus" resultType="com.semple.manager.base.bean.vo.RoleMenuVo">
+           SELECT s.`menu_id` as menuId,
+                  s.`menu_name` as menuName,
+                  s.`menu_type` as menuType ,
+                  s.path_key as pathKey
+            FROM `sys_menu` AS s INNER JOIN `sys_role_menu` AS rm ON s.`menu_id` = rm.`menu_id`
+            <where>
+                 rm.deleted = 1
+                <if test="roleId != null">
+                    and rm.`role_id` =  #{roleId}
+                </if>
+                <if test="parentId">
+                    and  s.`parent_id` = #{parentId}
+                </if>
+            </where>
+    </select>
+
+
+    <select id="getRoleMenusDataS" resultType="com.semple.manager.base.bean.vo.RoleMenuVo">
+        SELECT s.`menu_id` as menuId,
+        s.`menu_name` as menuName,
+        s.`menu_type` as menuType ,
+        s.path_key as pathKey,
+        0 as isSelect
+        FROM `sys_menu` AS s
+        <where>
+            s.deleted = 1
+            <if test="parentId">
+                and  s.`parent_id` = #{parentId}
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getRoleMenuDataS" resultType="java.lang.Integer">
+        select
+        ifnull(rm.`data_scope`,0) as isSelect
+        from   sys_role_menu_data_scope as rm where rm.`deleted` = 1 and  rm.`role_id` = #{roleId} and rm.`menu_id` = #{menuId}
+    </select>
+
+
+    <select id="getAdminRoleMenus" resultType="com.semple.manager.base.bean.vo.RoleMenuVo">
+        SELECT s.`menu_id` as menuId,
+        s.`menu_name` as menuName,
+        s.`menu_type` as menuType ,
+        s.path_key as pathKey,
+        3 as isSelect
+        FROM `sys_menu` AS s
+        <where>
+            s.deleted = 1
+            <if test="parentId">
+                and  s.`parent_id` = #{parentId}
+            </if>
+        </where>
+        order by s.order_num ASC
+    </select>
+
+
+
+    <select id="getMenus" resultType="com.semple.manager.base.bean.system.SysMenu">
+        SELECT s.`menu_id` as menuId,
+        s.`menu_name` as menuName,
+        s.`menu_type` as menuType,
+        s.path_key as pathKey,
+        s.path as path,
+        s.perms as perms
+        FROM `sys_menu` AS s
+        <where>
+            s.deleted = 1
+            <if test="parentId !=null">
+                and s.`parent_id` = #{parentId}
+            </if>
+        </where>
+        order by s.order_num ASC
+    </select>
+
+
+    <select id="getAdminUserMenus" resultType="com.semple.manager.base.bean.system.SysMenu">
+        SELECT s.`menu_id` as menuId,
+        s.`menu_name` as menuName,
+        s.`menu_type` as menuType,
+        s.path_key as pathKey,
+        s.path as path,
+        s.perms as perms,
+        s.data_selection as dataSelection
+        FROM `sys_menu` AS s
+        <where>
+            s.deleted = 1
+            <if test="parentId !=null">
+                and s.`parent_id` = #{parentId}
+            </if>
+            and s.`menu_type` in ('M','C')
+        </where>
+        order by s.order_num ASC
+    </select>
+
+<!--    <select id="getAdminUserMenusFunction" resultType="com.semple.manager.base.bean.system.SysMenu">-->
+<!--        SELECT s.`menu_id` as menuId,-->
+<!--        s.`menu_name` as menuName,-->
+<!--        s.`menu_type` as menuType,-->
+<!--        s.path_key as pathKey,-->
+<!--        s.path as path-->
+<!--        FROM `sys_menu` AS s-->
+<!--        <where>-->
+<!--            s.deleted = 1-->
+<!--            <if test="parentId !=null">-->
+<!--                and s.`parent_id` = #{parentId}-->
+<!--            </if>-->
+<!--            and s.`menu_type` in ('C','F')-->
+<!--        </where>-->
+<!--    </select>-->
+
+
+    <select id="getAdminUserMenusFunction" resultType="java.lang.String">
+        SELECT  s.path_key
+        FROM `sys_menu` AS s
+        where s.deleted = 1 and s.`menu_type` = 'F'
+    </select>
+
+
+    <select id="getUserMenus" resultType="com.semple.manager.base.bean.system.SysMenu">
+        select * from (SELECT m.menu_id as menuId,
+                m.`menu_name` as menuName,
+                m.`menu_type` as menuType,
+                m.`path` as path,
+                m.`path_key` as pathKey,
+                m.order_num as orderNum
+            FROM  `sys_menu` AS m
+               WHERE
+                     m.deleted = 1 AND
+                     m.`parent_id` = #{parentId} AND
+                     m.`menu_type` IN ('M','C') AND
+                     m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu` AS rm LEFT JOIN `sys_user_role` AS ur ON (rm.`role_id` = ur.`role_id`) WHERE  ur.`deleted` = 1 and rm.`deleted` = 1 and ur.`user_id` = #{userId})
+        <if test="deptId !=null">
+         UNION
+
+         SELECT m.menu_id as menuId,
+                m.`menu_name` as menuName,
+                m.`menu_type` as menuType,
+                m.`path` as path,
+                m.`path_key` as pathKey,
+                m.order_num as orderNum
+            FROM  `sys_menu` AS m
+               WHERE
+                     m.deleted = 1 AND
+                     m.`parent_id` = #{parentId} AND
+                     m.`menu_type` IN ('M','C') AND
+                     m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu` AS rm LEFT JOIN `sys_role_dept` AS rd ON (rm.`role_id` = rd.`role_id`) WHERE rd.`deleted` = 1 and  rm.`deleted` = 1 and rd.`dept_id` = #{deptId})
+        </if>
+        ) as a order by a.orderNum asc
+    </select>
+
+
+    <select id="getUserMenusFunction" resultType="com.semple.manager.base.bean.system.SysMenu">
+         SELECT m.menu_id as menuId,
+                m.`menu_name` as menuName,
+                m.`menu_type` as menuType,
+                m.`path` as path,
+                m.`path_key` as pathKey,
+                m.`perms` as perms
+            FROM  `sys_menu` AS m
+               WHERE
+                     m.deleted = 1
+                    <if test="parentId != null">
+                        AND m.`parent_id` = #{parentId}
+                    </if>
+                    AND m.`menu_type` IN ('C','F')
+                    AND m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu` AS rm LEFT JOIN `sys_user_role` AS ur ON (rm.`role_id` = ur.`role_id`) WHERE ur.`deleted` = 1 and  rm.`deleted` = 1 and  ur.`user_id` = #{userId})
+
+        <if test="deptId !=null">
+         UNION
+
+         SELECT m.menu_id as menuId,
+                m.`menu_name` as menuName,
+                m.`menu_type` as menuType,
+                m.`path` as path,
+                m.`path_key` as pathKey,
+                m.`perms` as perms
+            FROM  `sys_menu` AS m
+            <where>
+                     m.deleted = 1
+                     <if test="parentId != null">
+                         AND m.`parent_id` = #{parentId}
+                     </if>
+                     AND m.`menu_type` IN ('C','F')
+                     AND m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu` AS rm LEFT JOIN `sys_role_dept` AS rd ON (rm.`role_id` = rd.`role_id`) WHERE rd.`deleted` = 1 and  rm.`deleted` = 1 and rd.`dept_id` = #{deptId})
+            </where>
+        </if>
+    </select>
+
+
+
+
+    <select id="getUserDataScopeMenusFunction" resultType="com.semple.manager.base.bean.system.SysMenu">
+        SELECT m.menu_id as menuId,
+        m.`menu_name` as menuName,
+        m.`menu_type` as menuType,
+        m.`path` as path,
+        m.`path_key` as pathKey,
+        m.`perms` as perms
+        FROM  `sys_menu` AS m
+        WHERE
+        m.deleted = 1
+        <if test="parentId != null">
+            AND m.`parent_id` = #{parentId}
+        </if>
+        AND m.`menu_type` IN ('C','F')
+        AND m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu_data_scope` AS rm LEFT JOIN `sys_user_role` AS ur ON (rm.`role_id` = ur.`role_id`) WHERE ur.`deleted` = 1 and  rm.`deleted` = 1 and  ur.`user_id` = #{userId})
+
+        <if test="deptId !=null">
+            UNION
+
+            SELECT m.menu_id as menuId,
+            m.`menu_name` as menuName,
+            m.`menu_type` as menuType,
+            m.`path` as path,
+            m.`path_key` as pathKey,
+            m.`perms` as perms
+            FROM  `sys_menu` AS m
+            <where>
+                m.deleted = 1
+                <if test="parentId != null">
+                    AND m.`parent_id` = #{parentId}
+                </if>
+                AND m.`menu_type` IN ('C','F')
+                AND m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu_data_scope` AS rm LEFT JOIN `sys_role_dept` AS rd ON (rm.`role_id` = rd.`role_id`) WHERE rd.`deleted` = 1 and  rm.`deleted` = 1 and rd.`dept_id` = #{deptId})
+            </where>
+        </if>
+    </select>
+
+
+    <select id="getUserFunction" resultType="java.lang.String">
+        SELECT  m.`path_key`
+        FROM  `sys_menu` AS m
+        WHERE
+        m.deleted = 1 AND m.`menu_type` = 'F'
+        AND m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu` AS rm LEFT JOIN `sys_user_role` AS ur ON (rm.`role_id` = ur.`role_id`) WHERE  ur.`deleted` = 1 and  rm.`deleted` = 1 and ur.`user_id` = #{userId} and rm.deleted = 1)
+
+        <if test="deptId !=null">
+            UNION
+
+            SELECT m.`path_key`
+            FROM  `sys_menu` AS m
+            where
+                m.deleted = 1
+                AND m.`menu_type` = 'F'
+                AND m.`menu_id` IN (SELECT rm.`menu_id` FROM  `sys_role_menu` AS rm LEFT JOIN `sys_role_dept` AS rd ON (rm.`role_id` = rd.`role_id`) WHERE rd.`deleted` = 1 and   rm.`deleted` = 1 and rd.`dept_id` = #{deptId} and rm.deleted = 1)
+        </if>
+    </select>
+
+
+    <select id="queryMenuByPathKey" resultType="com.semple.manager.base.bean.system.SysMenu" parameterType="java.lang.String">
+        SELECT s.`menu_id` as menuId,s.parent_id as parentId  FROM `sys_menu` AS s
+        <where>
+            s.deleted = 1
+            <if test="pathKey != null">
+                and s.`path_key` = #{pathKey}
+            </if>
+        </where>
+    </select>
+
+
+    <select id="queryMenuById" resultType="com.semple.manager.base.bean.system.SysMenu" parameterType="java.lang.Long">
+        SELECT s.`menu_id` as menuId,s.parent_id as parentId  FROM `sys_menu` AS s
+        <where>
+            s.deleted = 1 and s.`menu_id` = #{id}
+        </where>
+    </select>
+
+
+
+    <select id="queryRoleMune" resultType="com.semple.manager.base.bean.ocean.SysRoleMenu" parameterType="java.lang.String">
+        SELECT
+           role_id as roleId,
+           menu_id as menuId
+        FROM `sys_role_menu`
+        <where>
+            s.deleted = 1
+            <if test="roleId != null">
+                and s.`role_id` = #{roleId}
+            </if>
+            <if test="menuId != null">
+                and s.`menu_id` = #{menuId}
+            </if>
+        </where>
+    </select>
+
+
+
+    <insert id="batchInsert" parameterType="com.semple.manager.base.bean.system.SysMenu">
+        insert into sys_menu (
+        menu_name,
+        parent_id,
+        order_num,
+        path,
+        path_key,
+        menu_type,
+        remark,
+        perms,
+        create_time,
+        create_by
+        )
+        values
+        <foreach collection="list" item="item" index="index" separator=",">
+            <trim prefix="(" suffix=")" suffixOverrides=",">
+                #{item.menuName,jdbcType=VARCHAR},
+                #{item.parentId,jdbcType=BIGINT},
+                #{item.orderNum,jdbcType=INTEGER},
+                #{item.path,jdbcType=VARCHAR},
+                #{item.pathKey,jdbcType=VARCHAR},
+                #{item.menuType,jdbcType=VARCHAR},
+                #{item.remark,jdbcType=VARCHAR},
+                #{item.perms,jdbcType=VARCHAR},
+                now(),
+                #{item.createBy,jdbcType=VARCHAR}
+            </trim>
+        </foreach>
+    </insert>
+
+    <select id="queryUserMaxDataScope" resultType="java.lang.Integer">
+        SELECT MAX(a.data_scope) FROM
+
+        (SELECT  MAX(IFNULL(rm.`data_scope`,0)) AS data_scope
+
+             FROM `sys_role_menu_data_scope` AS rm
+
+              LEFT JOIN `sys_user_role` AS ur ON(rm.`role_id` = ur.`role_id`)
+              WHERE ur.`user_id` = #{userId} AND rm.`menu_id` = #{menuId} AND ur.deleted = 1 and rm.deleted = 1
+         <if test="deptId !=null">
+        UNION ALL
+
+          SELECT MAX(IFNULL(rm.`data_scope`,0)) AS data_scope
+
+             FROM `sys_role_menu_data_scope` AS rm  LEFT JOIN `sys_role_dept` AS rd ON(rm.`role_id` = rd.`role_id`)
+
+         WHERE rd.dept_id = #{deptId} AND rm.`menu_id` = #{menuId} AND rd.deleted = 1 and rm.deleted = 1
+         </if>
+          ) AS a
+    </select>
+</mapper>

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.TransferTotalMapper">
+
+
+
+
+
+    <insert id="addTransferTotal" parameterType="com.semple.manager.base.bean.ocean.TransferTotalBean" useGeneratedKeys="true"
+            keyProperty="id">
+        <selectKey resultType="java.lang.Long" keyProperty="id" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        insert into transfer_total
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                id,
+            </if>
+            <if test="amount != null">
+                amount,
+            </if>
+            <if test="bizRequestNo != null">
+                biz_request_no,
+            </if>
+            <if test="agentId != null">
+                agent_id,
+            </if>
+            <if test="userId != null">
+                user_id,
+            </if>
+            <if test="accountType != null">
+                account_type,
+            </if>
+            <if test="agent != null">
+                agent,
+            </if>
+            <if test="transferRedisKey != null">
+                transfer_redis_key,
+            </if>
+            <if test="transferStatus != null">
+                transfer_status,
+            </if>
+            <if test="transferSerial != null">
+                transfer_serial,
+            </if>
+            <if test="transferCreateDatetime != null">
+                transfer_create_datetime,
+            </if>
+            <if test="transferFinishTime != null">
+                transfer_finish_time,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test=" id != null">
+                #{id,jdbcType=INTEGER},
+            </if>
+            <if test="amount != null">
+                #{amount,jdbcType=DECIMAL},
+            </if>
+            <if test="bizRequestNo != null">
+                #{bizRequestNo,jdbcType=VARCHAR},
+            </if>
+            <if test="agentId != null">
+                #{agentId,jdbcType=INTEGER},
+            </if>
+            <if test="userId != null">
+                #{userId,jdbcType=VARCHAR},
+            </if>
+            <if test="accountType != null">
+                #{accountType,jdbcType=VARCHAR},
+            </if>
+            <if test="agent != null">
+                #{agent,jdbcType=VARCHAR},
+            </if>
+            <if test="transferRedisKey != null">
+                #{transferRedisKey,jdbcType=VARCHAR},
+            </if>
+            <if test="transferStatus != null">
+                #{transferStatus,jdbcType=VARCHAR},
+            </if>
+            <if test="transferSerial != null">
+                #{transferSerial,jdbcType=VARCHAR},
+            </if>
+            <if test="transferCreateDatetime != null">
+                #{transferCreateDatetime,jdbcType=VARCHAR},
+            </if>
+            <if test="transferFinishTime != null">
+                #{transferFinishTime,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </insert>
+
+
+
+    <update id="updateByTransferSerial" parameterType="com.semple.manager.base.bean.ocean.TransferTotalBean">
+        update  transfer_total
+        <set>
+            <if test="amount != null">
+                amount =   #{amount,jdbcType=DECIMAL},
+            </if>
+            <if test="bizRequestNo != null">
+                biz_request_no =  #{bizRequestNo,jdbcType=VARCHAR},
+            </if>
+            <if test="agentId != null">
+                agent_id =  #{agentId,jdbcType=INTEGER},
+            </if>
+            <if test="transferStatus != null">
+                transfer_status =#{transferStatus,jdbcType=VARCHAR},
+            </if>
+            <if test="transferCreateDatetime != null">
+                transfer_create_datetime = #{transferCreateDatetime,jdbcType=VARCHAR},
+            </if>
+            <if test="transferFinishTime != null">
+                transfer_finish_time = #{transferFinishTime,jdbcType=VARCHAR},
+            </if>
+            update_time = now()
+        </set>
+        where   transfer_serial = #{transferSerial,jdbcType=VARCHAR}
+    </update>
+
+
+    <select id="getNoTransferOrTransferIngSempleAd" resultType="com.semple.manager.base.bean.ocean.TransferTotalBean">
+        SELECT
+           id as id,
+           amount as amount,
+           transfer_serial as transferSerial,
+           agent_id as agentId,
+           user_id as userId,
+           account_type as accountType,
+           agent as agent,
+           biz_request_no as bizRequestNo,
+           transfer_status as transferStatus,
+           transfer_redis_key as transferRedisKey
+        FROM
+        transfer_total
+        WHERE
+        transfer_status  is null  or  transfer_status in('NO_TRANSFER','TRANSFER_ING') and agent = 'semple' and account_type = 'ad' limit 10
+    </select>
+
+
+    <select id="getNoTransferOrTransferIng" resultType="com.semple.manager.base.bean.ocean.TransferTotalBean" parameterType="map">
+        SELECT
+           id as id,
+           amount as amount,
+           transfer_serial as transferSerial,
+           agent_id as agentId,
+           user_id as userId,
+           account_type as accountType,
+           agent as agent,
+           biz_request_no as bizRequestNo,
+           transfer_status as transferStatus
+        FROM
+        transfer_total
+        WHERE
+        transfer_status  is null  or  transfer_status in('NO_TRANSFER','TRANSFER_ING') and agent = #{agent,jdbcType=VARCHAR} and account_type =  #{accountType,jdbcType=VARCHAR} limit 10
+    </select>
+</mapper>

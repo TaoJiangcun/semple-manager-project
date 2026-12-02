@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- <title>Error</title> -->
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+    }
+    html,body,#app {
+      width: 100vw;
+      height: 100vh;
+    }
+    #app {
+      display: flex;
+      /* align-items: center; */
+      justify-content: center;
+    }
+    img {
+      width:80%;
+    }
+    .error {
+      margin-top: 120px;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      & p {
+        font-size: 20px;
+        margin-top: 20px;
+      }
+    }
+    .success {
+      margin-top: 120px;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+
+    }
+    p {
+      /* font-size: 20px; */
+      margin-top: 20px;
+      color: #262626;
+    text-align: center;
+    font-family: "Source Han Sans CN";
+    font-size: 16px;
+    font-style: normal;
+    }
+  </style>
+
+</head>
+<body>
+<div id="app">
+
+
+  <div th:if="${result.code == '400015' or result.code == '400013' or result.code == '400012'}" class="error">
+    <!-- 链接失效 -->
+    <img th:src="@{/image/sx.png}" alt="">
+    <p th:text="${result.msg}"></p>
+  </div>
+
+  <div th:if="${result.code == '400014' or result.code == '111111'}" class="error">
+    <!-- 链接点击,勿重复点击 -->
+    <img th:src="@{/image/cf.png}" alt="">
+    <p th:text="${result.msg}"></p>
+  </div>
+
+  <!-- 转账中页面 -->
+  <div th:if="${result.code == '000000'}" class="error">
+    <img th:src="@{/image/cz.png}" alt="">
+    <p th:text="${result.msg}"></p>
+  </div>
+</div>
+
+<script>
+  window.onload = function() {
+    document.title = result.msg
+  }
+
+</script>
+</body>
+</html>

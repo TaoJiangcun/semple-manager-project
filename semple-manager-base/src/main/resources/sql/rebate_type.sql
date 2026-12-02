@@ -1,0 +1,4 @@
+INSERT INTO semple_manager.rebate_type (id, rebate_type_name, deleted, create_by, create_time, update_by, update_time) VALUES (1, '返点-现金点', 1, '1', '2024-08-19 16:18:37', '1', '2024-08-19 16:18:37');
+INSERT INTO semple_manager.rebate_type (id, rebate_type_name, deleted, create_by, create_time, update_by, update_time) VALUES (2, '返点-货点', 1, '1', '2024-08-24 18:10:17', '1', '2024-08-24 18:10:17');
+INSERT INTO semple_manager.rebate_type (id, rebate_type_name, deleted, create_by, create_time, update_by, update_time) VALUES (3, '服务费-总金额', 1, '1', '2024-08-24 18:10:17', '1', '2024-08-24 18:10:17');
+INSERT INTO semple_manager.rebate_type (id, rebate_type_name, deleted, create_by, create_time, update_by, update_time) VALUES (4, '服务费-充值金额', 1, '1', '2024-08-24 18:10:17', '1', '2024-08-24 18:10:17');

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AgentInfoMapper">
+
+
+    <sql id="selectLeft">
+            t.id,
+            t.agent_name as agentName,
+            t.short_name as shortName,
+            t.agent_type as agentType,
+            agentType.dict_item_name agentTypeDesc,
+            t.platform_id as platformId,
+            platform.platform_name as platformName,
+            t.respon_id as responId,
+            respon.user_name as responName,
+            createUser.user_name as createBy,
+            t.create_time as createTime,
+            (select count(*) from agent_group_info as g where t.id = g.agent_id and g.deleted =1) as isBind
+    </sql>
+
+
+    <select id="queryCollectAcctAgent" parameterType="java.lang.String" resultType="String">
+          SELECT  i.`id` FROM `agent_info` AS i
+          WHERE i.`id` IN (SELECT ra.`agent_id` FROM `recipient_agent` AS ra LEFT JOIN `recipient_info` AS r ON (ra.`recipient_id` = r.`id`)
+          WHERE r.receipt_name = #{collectAcctName}  AND (r.bank_card_num = #{collectAcctNo} or  RIGHT(r.bank_card_num, 4) = #{collectAcctNo}))
+    </select>
+
+
+    <select id="queryXhsCollectAcctAgent" parameterType="java.lang.String" resultType="String">
+        SELECT  i.`id` FROM `agent_info` AS i
+        WHERE i.`id` IN (SELECT ra.`agent_id` FROM `xhs_recipient_agent` AS ra LEFT JOIN `xhs_recipient_info` AS r ON (ra.`recipient_id` = r.`id`)
+                         WHERE r.receipt_name = #{collectAcctName}  AND (r.bank_card_num = #{collectAcctNo} or  RIGHT(r.bank_card_num, 4) = #{collectAcctNo}))
+    </select>
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryAgentInfoRespVo">
+        SELECT
+        t.id,
+        t.agent_name as agentName,
+        t.short_name as shortName,
+        t.agent_type as agentType,
+        agentType.dict_item_name agentTypeDesc,
+        t.platform_id as platformId,
+        platform.platform_name as platformName,
+        t.respon_id as responId,
+        respon.user_name as responName,
+        createUser.user_name as createBy,
+        t.create_time as createTime,
+        (SELECT count(1) FROM acct_type_info ati  where ati.deleted=1 and ati.agent_id=t.id) acctTypeNum,
+        (SELECT count(1) FROM system_tag_info sti  where sti.deleted=1 and sti.agent_id=t.id) systemTagNum,
+        (SELECT count(1) FROM tx_industry_class_info tic  where tic.deleted=1 and tic.agent_id=t.id) txIndustryClassInfoNum
+        FROM
+            agent_info t
+        LEFT JOIN sys_dict_item as agentType ON agentType.dict_type_code='AGENT_TYPE' AND agentType.deleted=1 AND agentType.dict_item_value = t.agent_type
+        LEFT JOIN platform_info as platform ON t.platform_id=platform.id
+        LEFT JOIN sys_user AS respon ON t.respon_id = respon.id
+        LEFT JOIN sys_user AS createUser ON t.create_by = createUser.id
+        WHERE t.deleted = 1 and t.corporate_id=#{corporateId}
+        <if test="ew.sqlSegment != null and ew.sqlSegment != ''">
+            and ${ew.sqlSegment}
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.QueryAgentInfoRespVo">
+        SELECT
+        <include refid="selectLeft" />
+        FROM
+        agent_info t
+        LEFT JOIN sys_dict_item as agentType ON agentType.dict_type_code='AGENT_TYPE' AND agentType.deleted=1 AND agentType.dict_item_value = t.agent_type
+        LEFT JOIN platform_info as platform ON t.platform_id=platform.id
+        LEFT JOIN sys_user AS respon ON t.respon_id = respon.id
+        LEFT JOIN sys_user AS createUser ON t.create_by = createUser.id
+        WHERE t.deleted = 1
+        <if test="corporateId != null">
+            and t.corporate_id=#{corporateId}
+        </if>
+        <if test="ew.sqlSegment != null and ew.sqlSegment != ''">
+            and ${ew.sqlSegment}
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="findById" resultType="com.semple.manager.base.vo.resp.QueryAgentInfoRespVo">
+        SELECT
+        <include refid="selectLeft" />
+        FROM
+        agent_info t
+        LEFT JOIN sys_dict_item as agentType ON agentType.dict_type_code='AGENT_TYPE' AND agentType.deleted=1 AND agentType.dict_item_value = t.agent_type
+        LEFT JOIN platform_info as platform ON t.platform_id=platform.id
+        LEFT JOIN sys_user AS respon ON t.respon_id = respon.id
+        LEFT JOIN sys_user AS createUser ON t.create_by = createUser.id
+        WHERE t.deleted = 1 and t.id=#{id}
+        </select>
+    <select id="countByCorporateIdAndAgentType" resultType="java.lang.Integer">
+        SELECT count(1) FROM agent_info WHERE deleted = 1 and corporate_id=#{corporateId}
+                                          <if test="agentType != null">
+                                              and agent_type=#{agentType}
+                                          </if>
+
+    </select>
+    <select id="countByCorporateIdAndAgentTypeAndShortName" resultType="java.lang.Integer">
+        SELECT count(1) FROM agent_info WHERE deleted = 1 and corporate_id= #{corporateId}
+                                                                                <if test="agentType != null">
+                                                                                    and agent_type=#{agentType}
+                                                                                </if>
+                                                                                 and short_name= #{shortName}
+    </select>
+</mapper>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.ApprovalTypeMapper">
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.QueryApprovalTypeRespVo">
+        SELECT
+            t.id,
+            t.approval_type_name,
+            t.platform_id,
+            s1.platform_name
+        FROM approval_type t
+        LEFT JOIN platform_info s1 ON s1.id = t.platform_id
+        <where>
+            <if test="approvalTypeName != null and approvalTypeName != ''">
+                t.approval_type_name =#{approvalTypeName}
+            </if>
+            <if test="platformId != null and platformId != ''">
+                AND t.platform_id =#{platformId}
+            </if>
+        </where>
+        ORDER BY t.create_time DESC
+    </select>
+</mapper>

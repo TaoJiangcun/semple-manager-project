@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsGroupMessageMapper">
+
+    <select id="queryXhsGroupMessagePage" resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsGroupMessageRespVo">
+        select t.id, t.corporate_id, t.group_message_type, t.is_open, t.passphrase, t.content, t.create_by,su.user_name createByName, t.create_time from
+        xhs_group_message t Left join sys_user su on su.id = t.create_by
+        where t.deleted= 1
+        <if test="corporateId != null">
+            and t.corporate_id = #{corporateId}
+        </if>
+    </select>
+    <select id="queryXhsGroupMessage"
+            resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsGroupMessageRespVo">
+        select id, corporate_id, group_message_type, is_open, passphrase,content from xhs_group_message
+        where deleted= 1
+        <if test="corporateId != null">
+            and corporate_id = #{corporateId}
+        </if>
+        <if test="groupMessageType != null">
+            and group_message_type = #{groupMessageType}
+        </if>
+        <if test="passphrase != null and passphrase !=''">
+            and passphrase like concat('%',#{passphrase},'%')
+        </if>
+    </select>
+    <select id="queryXhsGroupMessageById" resultType="com.semple.manager.base.vo.resp.xhs.QueryXhsGroupMessageRespVo">
+        select id, corporate_id, group_message_type, is_open, passphrase, content from xhs_group_message
+        where deleted= 1
+        <if test="corporateId != null">
+            and corporate_id = #{corporateId}
+        </if>
+        <if test="id != null">
+            and id = #{id}
+        </if>
+    </select>
+</mapper>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.AdvancesStatusRecordMapper">
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryAdvancesStatusRecordRespVo">
+        SELECT
+            t.id id,
+            t.advances_id advancesId,
+            t.create_time createTime,
+            t.history_advances_status historyAdvancesStatus,
+            t.new_advances_status newAdvancesStatus,
+            t.operation_because operationBecause,
+            t.used_amount usedAmount,
+            t.return_time returnTime,
+            t.not_return_amount notReturnAmount,
+            t.delay_return_time delayReturnTime,
+            t.remark remark,
+            t.add_advances_amount addAdvancesAmount,
+            t.create_time createTime,
+            user.user_name createBy,
+            advances.advances_type advancesType,
+            advances.advances_status advancesStatus,
+            advances.return_time_type returnTimeType,
+            advances.return_time returnTimeStr
+        FROM advances_status_record t
+                 LEFT JOIN advances_approval advances ON advances.id = t.advances_id
+                 LEFT JOIN sys_user user ON t.create_by = user.id
+        ${ew.customSqlSegment}
+    </select>
+    <select id="countNewAdvanceStatusByAdvancesIds" resultType="com.semple.manager.base.vo.resp.ocean.QueryAdvancesStatusCount">
+        SELECT
+            advances_id,
+            COUNT(*) advancesStatusCount
+        FROM advances_status_record
+        WHERE deleted=1
+          <if test="advancesIds != null and advancesIds.size() > 0">
+              AND advances_id in
+            <foreach collection="advancesIds" item="item" separator="," open="(" close=")" index="">
+                #{item}
+            </foreach>
+          </if>
+          <if test="newAdvanceStatus != null">
+              AND new_advances_status=#{newAdvanceStatus}
+          </if>
+        GROUP BY advances_id
+    </select>
+</mapper>

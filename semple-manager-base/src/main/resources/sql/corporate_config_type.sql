@@ -1,0 +1,4 @@
+INSERT INTO semple_manager.corporate_config_type (id, corporate_config_name, deleted, version, create_by, create_time, update_by, update_time) VALUES (1, 'TOKEN_KEY', 1, 0, '1', '2024-07-17 14:59:07', '1', '2024-07-18 11:01:30');
+INSERT INTO semple_manager.corporate_config_type (id, corporate_config_name, deleted, version, create_by, create_time, update_by, update_time) VALUES (2, 'APP_CONFIG_INFO', 1, 0, '1', '2024-07-18 15:59:58', '1', '2024-07-18 15:59:58');
+INSERT INTO semple_manager.corporate_config_type (id, corporate_config_name, deleted, version, create_by, create_time, update_by, update_time) VALUES (3, 'FEISHU_ENCRYPT_KEY', 1, 0, '1', '2024-07-23 11:49:16', '1', '2024-07-23 11:49:16');
+INSERT INTO semple_manager.corporate_config_type (id, corporate_config_name, deleted, version, create_by, create_time, update_by, update_time) VALUES (4, 'DOMAIN', 1, 0, '1', '2024-08-02 11:52:07', '1', '2024-08-02 11:52:07');

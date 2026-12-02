@@ -1,0 +1,487 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.OceanConsumeHistoryMapper">
+    <insert id="syncData">
+        INSERT INTO ocean_consume_history (advertiser_id, advertiser_name,company_id,company_name, date_str,corporate_id,agent_id, grant_cost, not_grant_cost)
+        SELECT advertiser_id, ANY_VALUE(advertiser_name), ANY_VALUE(company_id), ANY_VALUE(company_name),ANY_VALUE(date_str),ANY_VALUE(corporate_id),ANY_VALUE(agent_id), sum(grant_cost), sum(no_grant_cost) FROM ${tableName} WHERE date_str=#{dayStr} and deleted=1 group by advertiser_id;
+    </insert>
+    <!-- 物理删除当天历史聚合数据，保证动态表重建和历史表重算在同一事务内保持一致。 -->
+    <delete id="deleteByDay">
+        delete from ocean_consume_history
+        where date_str = #{dayStr}
+    </delete>
+    <select id="getYesterdayConsumeCount" resultType="java.math.BigDecimal">
+        SELECT sum(not_grant_cost)
+        FROM ocean_consume_history
+        WHERE date_str = DATE (DATE_SUB(NOW()
+            , INTERVAL 1 DAY))
+          and deleted=1
+          and advertiser_id=#{advertiserId}
+          and agent_id= #{agentId};
+    </select>
+    <select id="get30DaysConsumeCount" resultType="java.math.BigDecimal">
+        SELECT sum(not_grant_cost)
+        FROM ocean_consume_history
+        WHERE date_str &gt;= DATE (DATE_SUB(NOW()
+            , INTERVAL 31 DAY))
+          and date_str
+         &lt; DATE (NOW())
+          and deleted=1
+          and advertiser_id= #{advertiserId}
+          and agent_id= #{agentId};
+    </select>
+
+    <select id="queryMinBuildTimeByCust" resultType="java.lang.String">
+        select min(date_str) from ocean_consume_history where deleted = 1
+        AND advertiser_id in
+        <foreach collection="advertiserIds" item="advertiserId" index="index" open="(" close=")" separator=",">
+            #{advertiserId}
+        </foreach>
+    </select>
+
+
+    <select id="queryAdvSujectConsume"  resultType="com.semple.manager.base.vo.resp.AdvSujectConsumeRespVo" parameterType="com.semple.manager.base.vo.req.QueryAdvSubjectConsumeReqVo">
+        SELECT
+          latest.company_id as companyId,
+          latest.company_name AS  companyName,
+          COALESCE(total.total_not_grant_cost, 0) AS totalCost
+        FROM
+        (
+            SELECT
+                company_id,
+                company_name,
+                ROW_NUMBER() OVER (PARTITION BY company_id ORDER BY date_str DESC, id DESC) AS rn
+            FROM  ocean_consume_history
+               WHERE deleted = 1
+                    AND corporate_id = #{corporateId}
+                    AND company_id IS NOT NULL
+                    AND date_str <![CDATA[>=]]>
+                    <choose>
+                        <when test="startDate != null and startDate != ''">
+                             #{startDate}
+                        </when>
+                        <otherwise>
+                             DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                        </otherwise>
+                    </choose>
+                    AND date_str <![CDATA[<=]]>
+                    <choose>
+                        <when test="endDate != null and endDate != ''">
+                            #{endDate}
+                        </when>
+                        <otherwise>
+                            CURDATE()
+                        </otherwise>
+                    </choose>
+                    <if test="companyName != null and companyName != ''">
+                        AND company_name = #{companyName}
+                    </if>
+                    AND date_str IS NOT NULL
+        ) latest
+          JOIN (
+            SELECT
+              company_id,
+              SUM(COALESCE(not_grant_cost, 0)) AS total_not_grant_cost
+            FROM
+              ocean_consume_history
+            WHERE deleted = 1
+            AND corporate_id = #{corporateId}
+            AND company_id IS NOT NULL
+            AND date_str <![CDATA[>=]]>
+            <choose>
+                <when test="startDate != null and startDate != ''">
+                    #{startDate}
+                </when>
+                <otherwise>
+                    DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                </otherwise>
+            </choose>
+            AND date_str <![CDATA[<=]]>
+            <choose>
+                <when test="endDate != null and endDate != ''">
+                    #{endDate}
+                </when>
+                <otherwise>
+                    CURDATE()
+                </otherwise>
+            </choose>
+            <if test="companyName != null and companyName != ''">
+                AND company_name = #{companyName}
+            </if>
+            AND date_str IS NOT NULL
+            GROUP BY company_id
+        ) total ON latest.company_id = total.company_id
+        WHERE latest.rn = 1
+    </select>
+
+
+    <select id="queryAdvSubjectConsumePage" resultType="com.semple.manager.base.vo.resp.AdvSujectConsumeRespVo">
+        <!-- 客户/权限主体集合：先按客户和数据权限得到可见 company_id，避免在 consume_base 中按行重复 EXISTS。 -->
+        WITH subject_customer AS (
+            SELECT DISTINCT
+                c.company_id
+            FROM ocean_consume_history c
+            INNER JOIN advertiser_acct_info adv ON c.advertiser_id = adv.advertiser_id
+            INNER JOIN customer_info cust ON cust.id = adv.cust_id
+            WHERE c.deleted = 1
+              AND c.corporate_id = #{reqVo.corporateId}
+              AND c.company_id IS NOT NULL
+              AND adv.deleted = 1
+              AND cust.deleted = 1
+              AND cust.corporate_id = #{reqVo.corporateId}
+              <if test="reqVo.custId != null and reqVo.custId != ''">
+                  AND adv.cust_id = #{reqVo.custId}
+              </if>
+              <choose>
+                  <when test="dataScope == 1">
+                      AND cust.respons_id = #{reqVo.userId}
+                  </when>
+                  <when test="dataScope == 2">
+                      <choose>
+                          <when test="userIdList != null and userIdList.size() > 0">
+                              AND cust.respons_id IN
+                              <foreach collection="userIdList" item="item" open="(" close=")" separator=",">
+                                  #{item}
+                              </foreach>
+                          </when>
+                          <otherwise>
+                              AND 1 = 0
+                          </otherwise>
+                      </choose>
+                  </when>
+                  <when test="dataScope == 0">
+                      AND 1 = 0
+                  </when>
+              </choose>
+        ),
+        <!-- 基础消耗数据：过滤企业、日期和主体；客户/权限通过 subject_customer 一次性过滤。 -->
+        consume_base AS (
+            SELECT
+                och.id,
+                och.company_id,
+                och.company_name,
+                REPLACE(REPLACE(TRIM(och.company_name), '（', '('), '）', ')') AS company_name_norm,
+                och.date_str,
+                och.not_grant_cost
+            FROM ocean_consume_history och
+            <if test="(reqVo.custId != null and reqVo.custId != '') or dataScope != null">
+                INNER JOIN subject_customer sc ON sc.company_id = och.company_id
+            </if>
+            WHERE och.deleted = 1
+              AND och.corporate_id = #{reqVo.corporateId}
+              AND och.company_id IS NOT NULL
+              AND och.date_str <![CDATA[>=]]>
+              <choose>
+                  <when test="reqVo.startDate != null and reqVo.startDate != ''">
+                      #{reqVo.startDate}
+                  </when>
+                  <otherwise>
+                      DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                  </otherwise>
+              </choose>
+              AND och.date_str <![CDATA[<=]]>
+              <choose>
+                  <when test="reqVo.endDate != null and reqVo.endDate != ''">
+                      #{reqVo.endDate}
+                  </when>
+                  <otherwise>
+                      CURDATE()
+                  </otherwise>
+              </choose>
+              <if test="reqVo.companyName != null and reqVo.companyName != ''">
+                  AND och.company_name = #{reqVo.companyName}
+              </if>
+              AND och.date_str IS NOT NULL
+        ),
+        <!-- 主体维度消耗：按 company_id 汇总消耗，并取时间范围内最新的主体名称用于展示。 -->
+        subject_consume AS (
+            SELECT
+                latest.company_id,
+                latest.company_name,
+                latest.company_name_norm,
+                total.total_cost
+            FROM (
+                SELECT company_id, company_name, company_name_norm
+                FROM (
+                    SELECT
+                        company_id,
+                        company_name,
+                        company_name_norm,
+                        ROW_NUMBER() OVER (PARTITION BY company_id ORDER BY date_str DESC, id DESC) AS rn
+                    FROM consume_base
+                ) latest_inner
+                WHERE rn = 1
+            ) latest
+            JOIN (
+                SELECT
+                    company_id,
+                    SUM(COALESCE(not_grant_cost, 0)) AS total_cost
+                FROM consume_base
+                GROUP BY company_id
+            ) total ON latest.company_id = total.company_id
+        ),
+        <!-- 主体合同数量：匹配 contract_approval.cust_principal，口径保持与原 matchSubjectNames 一致。 -->
+        contract_count AS (
+            SELECT
+                s.company_id,
+                COUNT(c.id) AS num
+            FROM subject_consume s
+            JOIN contract_approval c
+              ON c.corporate_id = #{reqVo.corporateId}
+             AND c.deleted = 1
+             AND (
+                 (c.approval_code IS NOT NULL AND c.approval_status_code IN ('PENDING_APPROVAL', 'APPROVED_APPROVAL'))
+                 OR (c.contract_status != 1 AND c.contract_status IN (2, 3, 4))
+             )
+             AND FIND_IN_SET(s.company_name_norm, REPLACE(REPLACE(TRIM(c.cust_principal), '（', '('), '）', ')')) > 0
+            GROUP BY s.company_id
+        ),
+        <!-- 其他/报备合同数量：匹配 contract_association_approval.advertiser_entity_name。 -->
+        other_contract_count AS (
+            SELECT
+                s.company_id,
+                COUNT(c.id) AS num
+            FROM subject_consume s
+            JOIN contract_association_approval c
+              ON c.corporate_id = #{reqVo.corporateId}
+             AND c.deleted = 1
+             AND c.approval_status_code IN ('PENDING_APPROVAL', 'APPROVED_APPROVAL')
+             AND REPLACE(REPLACE(TRIM(c.advertiser_entity_name), '（', '('), '）', ')') = s.company_name_norm
+            GROUP BY s.company_id
+        ),
+        <!-- 主体合同打款统计：分别计算累计打款和累计退款，实际打款在 final_result 中统一计算。 -->
+        subject_pay AS (
+            SELECT
+                s.company_id,
+                COALESCE(SUM(record.pay_amount), 0) AS cumulative_pay_amount,
+                COALESCE(SUM(refund.total_refund), 0) AS cumulative_refund_amount,
+                COALESCE(SUM(invoice.total_invoice_amount), 0) AS total_invoice_amount,
+                COALESCE(SUM(red.total_red_amount), 0) AS total_red_amount
+            FROM subject_consume s
+            JOIN customer_pay_record record
+              ON REPLACE(REPLACE(TRIM(record.pay_acct_name), '（', '('), '）', ')') = s.company_name_norm
+             AND record.deleted = 1
+             AND record.claim_status = '1'
+             AND record.received_time <![CDATA[>=]]>
+             <choose>
+                 <when test="reqVo.startDate != null and reqVo.startDate != ''">
+                     CONCAT(#{reqVo.startDate}, ' 00:00:00')
+                 </when>
+                 <otherwise>
+                     DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                 </otherwise>
+             </choose>
+             AND record.received_time <![CDATA[<=]]>
+             <choose>
+                 <when test="reqVo.endDate != null and reqVo.endDate != ''">
+                     CONCAT(#{reqVo.endDate}, ' 23:59:59')
+                 </when>
+                 <otherwise>
+                     CURDATE()
+                 </otherwise>
+             </choose>
+            INNER JOIN recipient_info ri
+              ON record.collect_acct_name = ri.receipt_name
+             AND record.collect_acct_no = ri.bank_card_num
+             AND ri.corporate_id = #{reqVo.corporateId}
+            LEFT JOIN customer_info ci ON record.cust_id = ci.id
+            LEFT JOIN (
+                SELECT pay_record_id, SUM(amount) AS total_refund
+                FROM customer_pay_refund_relation
+                GROUP BY pay_record_id
+            ) refund ON refund.pay_record_id = record.id
+            LEFT JOIN (
+                SELECT pay_record_id, SUM(amount) AS total_invoice_amount
+                FROM customer_pay_invoice_relation
+                WHERE deleted = 1
+                GROUP BY pay_record_id
+            ) invoice ON invoice.pay_record_id = record.id
+            LEFT JOIN (
+                SELECT pay_record_id, SUM(amount) AS total_red_amount
+                FROM customer_pay_red_invoice_relation
+                WHERE deleted = 1
+                GROUP BY pay_record_id
+            ) red ON red.pay_record_id = record.id
+            WHERE ci.corporate_id = #{reqVo.corporateId}
+              AND EXISTS (
+                  SELECT 1
+                  FROM contract_approval c
+                  WHERE c.deleted = 1
+                    AND c.corporate_id = #{reqVo.corporateId}
+                    AND FIND_IN_SET(s.company_name_norm, REPLACE(REPLACE(TRIM(c.cust_principal), '（', '('), '）', ')')) > 0
+                    AND REPLACE(REPLACE(TRIM(c.company_principal), '（', '('), '）', ')') = record.collect_acct_name
+                    AND FIND_IN_SET(record.pay_acct_name, REPLACE(REPLACE(TRIM(c.cust_principal), '（', '('), '）', ')')) > 0
+                    AND (
+                        (c.contract_status = 1 AND c.approval_status_code = 'PENDING_APPROVAL')
+                        OR c.contract_status IN (2, 3, 4)
+                    )
+              )
+            GROUP BY s.company_id
+        ),
+        <!-- 其他/报备合同打款统计：补充通过关联主体产生的累计打款、累计退款和开票金额。 -->
+        other_pay AS (
+            SELECT
+                s.company_id,
+                COALESCE(SUM(record.pay_amount), 0) AS cumulative_pay_amount,
+                COALESCE(SUM(refund.total_refund), 0) AS cumulative_refund_amount,
+                COALESCE(SUM(invoice.total_invoice_amount), 0) AS total_invoice_amount,
+                COALESCE(SUM(red.total_red_amount), 0) AS total_red_amount
+            FROM subject_consume s
+            JOIN contract_association_approval c
+              ON c.corporate_id = #{reqVo.corporateId}
+             AND c.deleted = 1
+             AND c.approval_status_code IN ('PENDING_APPROVAL', 'APPROVED_APPROVAL')
+             AND REPLACE(REPLACE(TRIM(c.advertiser_entity_name), '（', '('), '）', ')') = s.company_name_norm
+            JOIN customer_pay_record record
+              ON record.claim_status = '1'
+             AND record.received_time <![CDATA[>=]]>
+             <choose>
+                 <when test="reqVo.startDate != null and reqVo.startDate != ''">
+                     CONCAT(#{reqVo.startDate}, ' 00:00:00')
+                 </when>
+                 <otherwise>
+                     DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                 </otherwise>
+             </choose>
+             AND record.received_time <![CDATA[<=]]>
+             <choose>
+                 <when test="reqVo.endDate != null and reqVo.endDate != ''">
+                     CONCAT(#{reqVo.endDate}, ' 23:59:59')
+                 </when>
+                 <otherwise>
+                     CURDATE()
+                 </otherwise>
+             </choose>
+             AND REPLACE(REPLACE(TRIM(c.company_principal), '（', '('), '）', ')') = record.collect_acct_name
+             AND FIND_IN_SET(record.pay_acct_name, REPLACE(REPLACE(TRIM(c.associated_entity), '（', '('), '）', ')')) > 0
+            LEFT JOIN (
+                SELECT pay_record_id, SUM(amount) AS total_refund
+                FROM customer_pay_refund_relation
+                GROUP BY pay_record_id
+            ) refund ON refund.pay_record_id = record.id
+            LEFT JOIN (
+                SELECT pay_record_id, SUM(amount) AS total_invoice_amount
+                FROM customer_pay_invoice_relation
+                WHERE deleted = 1
+                GROUP BY pay_record_id
+            ) invoice ON invoice.pay_record_id = record.id
+            LEFT JOIN (
+                SELECT pay_record_id, SUM(amount) AS total_red_amount
+                FROM customer_pay_red_invoice_relation
+                WHERE deleted = 1
+                GROUP BY pay_record_id
+            ) red ON red.pay_record_id = record.id
+            GROUP BY s.company_id
+        ),
+        <!-- 最终结果：合并消耗、合同数和打款统计，生成接口返回字段。 -->
+        final_result AS (
+            SELECT
+                s.company_id AS companyId,
+                s.company_name AS companyName,
+                s.total_cost AS totalCost,
+                CASE
+                    WHEN COALESCE(cc.num, 0) + COALESCE(occ.num, 0) > 0
+                    THEN COALESCE(cc.num, 0) + COALESCE(occ.num, 0)
+                    ELSE NULL
+                END AS assconciaNum,
+                COALESCE(sp.cumulative_pay_amount, 0) + COALESCE(op.cumulative_pay_amount, 0) AS cumulativePayAmount,
+                COALESCE(sp.cumulative_refund_amount, 0) + COALESCE(op.cumulative_refund_amount, 0) AS cumulativeRefundAmount,
+                COALESCE(sp.cumulative_pay_amount, 0) + COALESCE(op.cumulative_pay_amount, 0)
+                  - COALESCE(sp.cumulative_refund_amount, 0) - COALESCE(op.cumulative_refund_amount, 0) AS actualPayAmount,
+                CASE
+                    WHEN s.total_cost > 0
+                    THEN ROUND((
+                        COALESCE(sp.cumulative_pay_amount, 0) + COALESCE(op.cumulative_pay_amount, 0)
+                        - COALESCE(sp.cumulative_refund_amount, 0) - COALESCE(op.cumulative_refund_amount, 0)
+                    ) / s.total_cost * 100, 2)
+                    ELSE 0
+                END AS payRate,
+                COALESCE(sp.total_invoice_amount, 0) - COALESCE(sp.total_red_amount, 0)
+                  + COALESCE(op.total_invoice_amount, 0) - COALESCE(op.total_red_amount, 0) AS invoicedAmount,
+                COALESCE(sp.cumulative_pay_amount, 0) + COALESCE(op.cumulative_pay_amount, 0)
+                  - COALESCE(sp.cumulative_refund_amount, 0) - COALESCE(op.cumulative_refund_amount, 0)
+                  - (
+                      COALESCE(sp.total_invoice_amount, 0) - COALESCE(sp.total_red_amount, 0)
+                      + COALESCE(op.total_invoice_amount, 0) - COALESCE(op.total_red_amount, 0)
+                    ) AS toBeInvoicedAmount
+            FROM subject_consume s
+            LEFT JOIN contract_count cc ON cc.company_id = s.company_id
+            LEFT JOIN other_contract_count occ ON occ.company_id = s.company_id
+            LEFT JOIN subject_pay sp ON sp.company_id = s.company_id
+            LEFT JOIN other_pay op ON op.company_id = s.company_id
+        )
+        SELECT *
+        FROM final_result
+        WHERE 1 = 1
+        <!-- 关联合同筛选和打款率筛选放在 SQL 末端，保证分页 total 与 records 都是筛选后的结果。 -->
+        <if test="reqVo.isAssconciation != null and reqVo.isAssconciation.equals(&quot;1&quot;)">
+            AND COALESCE(assconciaNum, 0) > 0
+        </if>
+        <if test="reqVo.isAssconciation != null and reqVo.isAssconciation.equals(&quot;0&quot;)">
+            AND COALESCE(assconciaNum, 0) = 0
+        </if>
+        <if test="reqVo.compareType != null and reqVo.compareType.equals(&quot;gt&quot;) and reqVo.payRate != null">
+            AND payRate > #{reqVo.payRate}
+        </if>
+        <if test="reqVo.compareType != null and reqVo.compareType.equals(&quot;lt&quot;) and reqVo.payRate != null">
+            AND payRate &lt; #{reqVo.payRate}
+        </if>
+        <if test="reqVo.compareType != null and reqVo.compareType.equals(&quot;ge&quot;) and reqVo.payRate != null">
+            AND payRate <![CDATA[>=]]> #{reqVo.payRate}
+        </if>
+        <if test="reqVo.compareType != null and reqVo.compareType.equals(&quot;le&quot;) and reqVo.payRate != null">
+            AND payRate <![CDATA[<=]]> #{reqVo.payRate}
+        </if>
+        ORDER BY companyId DESC
+    </select>
+
+
+    <select id="getSubjectCust" resultType="com.semple.manager.base.bean.vo.GetSubjectCustVo">
+        SELECT
+            adv.cust_id as custId,
+            cust.cust_name as custName,
+            su.user_name as responseName,
+            su.id as responseId,
+            c.company_id as companyId
+        FROM ocean_consume_history as c
+          INNER JOIN advertiser_acct_info as adv ON c.advertiser_id = adv.advertiser_id
+          INNER JOIN customer_info as cust ON cust.id = adv.cust_id
+          LEFT JOIN sys_user as su ON su.id = cust.respons_id
+        WHERE c.company_id IN
+        <foreach collection="list" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        AND c.deleted = 1
+        AND c.corporate_id = #{corporateId}
+        AND adv.deleted = 1
+        AND cust.deleted = 1
+        and cust.corporate_id = #{corporateId}
+        GROUP BY adv.cust_id, c.company_id, cust.cust_name, su.user_name
+    </select>
+    <select id="queryByAdvertiserIdAndCorporateIdAndAgentIdAndCorporateIdAndDate" resultType="com.semple.manager.base.bean.ocean.OceanConsumeHistory">
+        SELECT * FROM ocean_consume_history
+        WHERE deleted=1
+        <if test="corporateId != null">
+            and corporate_id=#{corporateId}
+        </if>
+        <if test="agentId != null">
+            and agent_id= #{agentId}
+        </if>
+        <if test="advertiserId != null">
+            and advertiser_id= #{advertiserId}
+        </if>
+        <if test="dateType != null">
+            <choose>
+                <when test="dateType == 1">
+                    AND YEAR(date_str) = #{year}
+                    AND QUARTER(date_str) = #{quarter}
+                </when>
+                <when test="dateType == 2">
+                    AND DATE_FORMAT(date_str, '%Y-%m') &gt;=DATE_FORMAT(#{startDate}, '%Y-%m')
+                    AND DATE_FORMAT(date_str, '%Y-%m') &lt;=DATE_FORMAT(#{endDate}, '%Y-%m')
+                </when>
+            </choose>
+        </if>
+        ORDER BY date_str ASC
+    </select>
+</mapper>

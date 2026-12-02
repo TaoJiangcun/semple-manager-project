@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.TransRecordOceanDetailNewSecondaryMapper">
+
+
+
+
+
+    <update id="batchUpdate">
+        <foreach collection="list" item="item" index="index" separator=";" close="">
+            update trans_record_ocean_detail_new_secondary
+            <set>
+                    frozen_amount = #{item.frozenAmount},
+                    update_time = now()
+            </set>
+            where id = #{item.id}
+         </foreach>
+    </update>
+</mapper>

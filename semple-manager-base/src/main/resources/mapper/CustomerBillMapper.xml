@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.CustomerBillMapper">
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryCustomerBillRespVo" parameterType="com.semple.manager.base.vo.req.GetCustBillReqVo">
+        SELECT
+            b.id,
+            b.tran_content tranContent,
+            b.tran_out_id tranOutId,
+            b.tran_out_name tranOutName,
+            b.tran_in_id tranInId,
+            b.tran_in_name tranInName,
+            b.tran_amount tranAmount,
+            b.truth_amount truthAmount,
+            b.tran_no tranNo,
+            b.tran_id tranId,
+            b.cust_id  custId,
+            b.tran_code tranCode,
+            b.platform_id platformId,
+            c.respons_id responsId,
+            c.cust_name custName,
+            b.reserve_fund_id reserveFundId,
+            DATE_FORMAT(b.`tran_time`,'%Y-%m-%d %H:%i:%S') AS tranTime
+        from customer_bill as b inner join customer_info as c on (b.cust_id = c.id)
+        <where>
+            <if test="getCustBillReqVo.custId != null and getCustBillReqVo.custId != ''">
+                and b.cust_id = #{getCustBillReqVo.custId}
+            </if>
+            <if test="getCustBillReqVo.reserveFundId != null and getCustBillReqVo.reserveFundId != ''">
+                and b.reserve_fund_id = #{getCustBillReqVo.reserveFundId}
+            </if>
+            <if test="getCustBillReqVo.tranStartTime != null and getCustBillReqVo.tranStartTime != ''">
+                and b.tran_time <![CDATA[ >= ]]>#{getCustBillReqVo.tranStartTime}
+            </if>
+            <if test="getCustBillReqVo.tranEndTime != null and getCustBillReqVo.tranEndTime != ''">
+                and b.tran_time <![CDATA[ <= ]]> #{getCustBillReqVo.tranEndTime}
+            </if>
+            <if test="getCustBillReqVo.tranContent != null and getCustBillReqVo.tranContent != ''">
+                and b.tran_content like concat ('%',#{getCustBillReqVo.tranContent} ,'%')
+            </if>
+            <if test="getCustBillReqVo.corporateId != null">
+                and c.corporate_id = #{getCustBillReqVo.corporateId}
+            </if>
+        </where>
+        order by b.tran_time desc
+    </select>
+</mapper>

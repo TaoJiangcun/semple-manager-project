@@ -1,0 +1,7 @@
+app:
+   id: semple-manager-file
+apollo:
+   cacheDir: /usr/local/service/config-data                   #本地缓存路径
+   bootstrap:
+        enabled: true
+        namespaces: application,common

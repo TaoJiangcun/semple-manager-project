@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.SysRoleMenuMapper">
+
+
+
+
+    <update id="deleteRoleMenu">
+        update `sys_role_menu` set deleted = 0
+        <where>
+             deleted = 1
+            <if test="menuId != null">
+               and  menu_id = #{menuId}
+           </if>
+           <if test="roleId != null">
+               and role_id = #{roleId}
+           </if>
+        </where>
+    </update>
+
+
+    <update id="deleteRoleMenus">
+        update `sys_role_menu` set deleted = 0
+        <where>
+            deleted = 1
+            and menu_id  in
+            <foreach collection="menuId" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+            <if test="roleId != null">
+                and role_id = #{roleId}
+            </if>
+        </where>
+    </update>
+    
+    
+    <select id="getMenuIdByParentId"  resultType="Long">
+        with recursive t1 as(
+            select m.menu_id,m.parent_id from `sys_menu` m where parent_id= #{parentId}
+            union all
+            select t2.menu_id,t2.parent_id from `sys_menu` t2 inner join t1 on t1.menu_id = t2.parent_id
+        )
+        select t1.menu_id from t1
+        order by t1.menu_id, t1.parent_id
+    </select>
+
+    <select id="getParentIdByMenuId" resultType="Long">
+        with recursive t1 as(
+            select m.menu_id, m.parent_id from `sys_menu` m where menu_id = #{menuId}
+            union all
+            select t2.menu_id, t2.parent_id from `sys_menu` t2
+                                                     inner join t1 on t1.parent_id = t2.menu_id
+        )
+        select t1.parent_id from t1
+        where t1.parent_id is not null and t1.parent_id != 0
+        order by t1.parent_id
+    </select>
+
+
+
+    <update id="updateRoleMenuDataS">
+        update `sys_role_menu_data_scope` set data_scope = #{dataScope}
+        <where>
+            deleted = 1
+            <if test="menuId != null">
+                and  menu_id = #{menuId}
+            </if>
+            <if test="roleId != null">
+                and role_id = #{roleId}
+            </if>
+        </where>
+    </update>
+
+
+    <select id="queryByMenuIdAndRoleId" resultType="int">
+        select count(*)  from `sys_role_menu_data_scope` where    deleted = 1 and  menu_id = #{menuId} and role_id = #{roleId}
+    </select>
+
+
+    <insert id="batchInsert" parameterType="com.semple.manager.base.bean.ocean.SysRoleMenu">
+        insert into sys_role_menu (
+        role_id,
+        menu_id,
+        create_by
+        )
+        values
+        <foreach collection="list" item="item" index="index" separator=",">
+            <trim prefix="(" suffix=")" suffixOverrides=",">
+                #{item.roleId,jdbcType=BIGINT},
+                #{item.menuId,jdbcType=BIGINT},
+                #{item.createBy,jdbcType=VARCHAR}
+            </trim>
+        </foreach>
+    </insert>
+
+
+    <select id="getMenusByRoleId" parameterType="java.lang.Long" resultType="com.semple.manager.base.bean.ocean.SysRoleMenu">
+        select menu_id as menuId
+          from sys_role_menu  where deleted = 1  and role_id = #{roleId}
+    </select>
+</mapper>

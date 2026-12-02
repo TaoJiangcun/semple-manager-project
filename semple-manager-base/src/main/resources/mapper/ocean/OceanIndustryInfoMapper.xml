@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.OceanIndustryInfoMapper">
+
+    <sql id="select">
+        id, industry_name as industryName, pid
+    </sql>
+
+    <select id="queryIndustryInfo" resultType="com.semple.manager.base.bean.ocean.OceanIndustryInfo">
+               select o.id
+               from ocean_industry_info as o
+               where  o.deleted = 1 and o.industry_name = #{industryName} and o.pid = #{pid};
+    </select>
+    <select id="selectOceanIndustryInfoRespVoList" resultType="com.semple.manager.base.vo.resp.OceanIndustryInfoRespVo">
+        SELECT
+            <include refid="select"></include>
+        FROM
+            ocean_industry_info
+        WHERE
+            deleted=1
+            <if test="ew.sqlSegment != null and ew.sqlSegment != ''">
+                and ${ew.sqlSegment}
+            </if>
+            order by create_time desc
+    </select>
+    <select id="selectOceanIndustryInfoRespVoPage" resultType="com.semple.manager.base.vo.resp.OceanIndustryInfoRespVo">
+        SELECT
+            <include refid="select"></include>
+        FROM
+            ocean_industry_info
+        WHERE
+            deleted=1
+            <if test="ew.sqlSegment != null and ew.sqlSegment != ''">
+                and ${ew.sqlSegment}
+            </if>
+            order by create_time desc
+    </select>
+    <select id="findGroupByFirstIndustryIdCount" resultType="com.semple.manager.base.vo.resp.QueryOceanIndustryInfoFirstIndustryCount">
+        SELECT
+            t.id firstIndustryId,
+            COUNT(1) total
+        FROM ocean_industry_info t
+                 LEFT JOIN ocean_industry_info t2 ON t2.pid = t.id
+        WHERE t2.id is not null AND t.deleted=1
+        GROUP BY t.id
+    </select>
+</mapper>

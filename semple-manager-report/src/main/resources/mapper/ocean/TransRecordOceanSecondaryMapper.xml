@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.report.mapper.ocean.TransRecordOceanSecondaryMapper">
+
+
+    <select id="queryAdvertiserPayAmount" resultType="com.semple.manager.base.vo.resp.ocean.AdvertiserCostRespVo">
+        SELECT
+            advertiser_id advertiserId,
+            sum(amount) amount
+        FROM
+            trans_record_ocean_secondary
+        WHERE
+            deleted = 1
+            AND tran_type = 1
+            AND tran_status = 1
+            AND advertiser_id IN
+            <foreach collection="advertiserIds" item="advertiserId" index="index" open="(" close=")" separator=",">
+                #{advertiserId}
+            </foreach>
+            and agent_id in
+            <foreach collection="agentIds" item="agentId" index="index" open="(" close=")" separator=",">
+                #{agentId}
+            </foreach>
+            and tran_time between #{start} and #{end}
+        group by advertiser_id
+    </select>
+
+</mapper>

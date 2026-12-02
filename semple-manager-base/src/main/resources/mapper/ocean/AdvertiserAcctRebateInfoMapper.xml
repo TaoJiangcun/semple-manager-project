@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AdvertiserAcctRebateInfoMapper">
+    <select id="queryHistoryRebateInfo"
+            resultType="com.semple.manager.base.vo.resp.QueryHistoryRebateInfoRespVo">
+        SELECT
+            t.advertiser_name,
+            t.advertiser_subject,
+            t.advertiser_id,
+            ai.agent_name,
+            ati.acct_type_name,
+            ici.industry_class_name,
+            sti.system_tag_name,
+            rt.rebate_type_name,
+            t.public_policy,
+            t.public_after,
+            t.private_policy,
+            t.private_after,
+            t.create_time effectiveTime,
+            ci.cust_name,
+            su.user_name responsName,
+            sd.dept_name deptName,
+            t.first_industry_id,
+            t.second_industry_id,
+            t.distribution_mode_id,
+            t.end_time
+        FROM advertiser_acct_rebate_info t
+        LEFT JOIN agent_info ai ON ai.id = t.agent_id
+        LEFT JOIN acct_type_info ati ON ati.id = t.acct_type_id
+        LEFT JOIN industry_class_info ici ON ici.id = t.industry_class_info_id
+        LEFT JOIN system_tag_info sti ON sti.id= t.system_tag_id
+        LEFT JOIN rebate_type rt ON rt.id=t.rebate_type_id
+        LEFT JOIN customer_info ci ON ci.id = t.cust_id
+        LEFT JOIN sys_user su ON su.id = ci.respons_id
+        LEFT JOIN sys_dept sd ON sd.id = su.dept_id
+        where t.deleted = 1
+          <if test="param != null">
+              <if test="param.corporateId != null">
+                  and ai.corporate_id = #{param.corporateId}
+              </if>
+              <if test="param.startTime != null and param.endTime != null">
+                  and t.create_time &lt; #{param.endTime} and (t.end_time is null or t.end_time &gt;= #{param.startTime})
+              </if>
+              <if test="param.queryType == 1 and param.advertiserId != null">
+                  and t.advertiser_id = #{param.advertiserId}
+              </if>
+              <if test="param.queryType == 2">
+                  <if test="param.agentId != null">
+                      and t.agent_id = #{param.agentId}
+                  </if>
+                  <if test="param.custId != null and param.custId != ''">
+                      and t.cust_id = #{param.custId}
+                  </if>
+              </if>
+              <if test="param.queryType == 3 and param.advertiserIdList != null and param.advertiserIdList.size() > 0">
+                  and t.advertiser_id in
+                  <foreach item="advertiserId" collection="param.advertiserIdList" open="(" separator="," close=")">
+                      #{advertiserId}
+                  </foreach>
+              </if>
+          </if>
+
+        ORDER BY t.advertiser_id desc,t.id desc
+    </select>
+    <select id="queryHistoryRebateInfoByCorporateIdAndAgentIdAndAdvertiserId" resultType="com.semple.manager.base.bean.ocean.AdvertiserAcctRebateInfo">
+        SELECT *
+        FROM advertiser_acct_rebate_info
+        WHERE deleted = 1
+        <if test="agentId != null">
+            and agent_id = #{agentId}
+        </if>
+        <if test="advertiserId != null">
+            and advertiser_id = #{advertiserId}
+        </if>
+        <if test="custId != null and custId !=''">
+            and cust_id = #{custId}
+        </if>
+        <choose>
+            <when test="dateType == 1">
+                AND create_time &lt;= DATE_ADD(
+                MAKEDATE(#{year}, 1),
+                INTERVAL (#{quarter} * 3 - 1) MONTH
+                )
+                AND (end_time &gt;= DATE_ADD(
+                MAKEDATE(#{year}, 1),
+                INTERVAL ((#{quarter} - 1) * 3) MONTH
+                ) OR end_time IS NULL)
+            </when>
+            <when test="dateType == 2">
+                AND DATE_FORMAT(create_time, '%Y-%m') &lt;= DATE_FORMAT(#{endDate}, '%Y-%m')
+                AND (DATE_FORMAT(end_time,'%Y-%m') &gt;= DATE_FORMAT(#{startDate}, '%Y-%m') OR end_time IS NULL)
+            </when>
+        </choose>
+    </select>
+</mapper>

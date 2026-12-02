@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AgentReserveAcctTranDetailMapper">
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryAgentReserveAcctTranDetailRespVo">
+        SELECT
+            t.id id,
+            dict.dict_item_name as tranTypeDes,
+            t.tran_type tranType,
+            t.tran_amount tranAmount,
+            t.total_amount totalAmount,
+            t.tran_no tranNo,
+            t.create_time createTime,
+            t.platform_id platformId
+        FROM agent_reserve_acct_tran_detail t  LEFT JOIN sys_dict_item dict ON dict.dict_type_code='CUST_RESERVE_TYPE' AND  dict.dict_item_value=t.tran_type
+            ${ew.customSqlSegment}
+    </select>
+</mapper>

@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.hotmaterialderive.mapper.HotMaterialAdvertiserCostMapper">
+
+
+    <insert id="batchInsert" parameterType="com.semple.manager.hotmaterialderive.bean.HotMaterialAdvertiserCost">
+        insert into `${tableName}`(
+        advertiser_id,
+        material_id,
+        material_name,
+        stat_cost,
+        click_cnt,
+        attribution_convert_cnt,
+        attribution_conversion_rate,
+        ctr,
+        roi,
+        start_time,
+        end_time
+        )
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.advertiserId},
+            #{item.materialId},
+            #{item.materialName},
+            #{item.statCost},
+            #{item.clickCnt},
+            #{item.attributionConvertCnt},
+            #{item.attributionConversionRate},
+            #{item.ctr},
+            #{item.roi},
+            #{item.startTime},
+            #{item.endTime})
+        </foreach>
+    </insert>
+
+
+    <select id="queryMaterialByCost" resultType="com.semple.manager.hotmaterialderive.resp.vo.QueryMaterialRespVo"
+            parameterType="com.semple.manager.hotmaterialderive.req.vo.QueryMaterialReqVo">
+        select
+        c.id,
+        c.advertiser_id as advertiserId,
+        c.material_id as materialId,
+        c.material_name as materialName,
+        adv.acct_type as acctType,
+        adv.agent_id as agentId,
+        c.attribution_convert_cnt as attributionConvertCnt,
+        c.attribution_conversion_rate as attributionConvertRate,
+        c.ctr,
+        c.stat_cost as statCost,
+        c.click_cnt as clickCnt,
+        c.roi,
+        (case when (select count(*) from hot_material_derive_task as t where DATE(t.create_time) = CURDATE() and
+        t.task_status = 'SUCCESS'
+        and t.advertiser_id = c.advertiser_id and t.material_id = c.material_id) >0 then true else false end) as
+        isDerived,
+        (select count(*) from hot_material_derive_task as t where t.task_status = 'SUCCESS'
+        and t.advertiser_id = c.advertiser_id and t.material_id = c.material_id) as deriveCount,
+        c.video_id as videoId,
+        c.video_url as videoUrl,
+        c.poster_url as posterUrl,
+        c.file_name as fileName,
+        c.format as format
+        from `${tableName}` as c left join hot_material_advertiser as adv on (c.advertiser_id =
+        adv.advertiser_id)
+        <where>
+            c.deleted = 1 and c.video_id is not null and c.duration <![CDATA[<=]]> 120
+            <if test="queryMaterialReqVo.advertiserId != null and queryMaterialReqVo.advertiserId != ''">
+                and c.advertiser_id = #{queryMaterialReqVo.advertiserId}
+            </if>
+            <if test="queryMaterialReqVo.materialId != null and queryMaterialReqVo.materialId != ''">
+                and c.material_id = #{queryMaterialReqVo.materialId}
+            </if>
+            <if test="queryMaterialReqVo.statCost != null and queryMaterialReqVo.statCostCmpType != null  and queryMaterialReqVo.statCostCmpType == 1">
+                and c.stat_cost <![CDATA[>]]> #{queryMaterialReqVo.statCost}
+            </if>
+            <if test="queryMaterialReqVo.statCost != null and queryMaterialReqVo.statCostCmpType != null and queryMaterialReqVo.statCostCmpType == 2">
+                and c.stat_cost = #{queryMaterialReqVo.statCost}
+            </if>
+            <if test="queryMaterialReqVo.statCost != null and queryMaterialReqVo.statCostCmpType != null and queryMaterialReqVo.statCostCmpType == 3">
+                and c.stat_cost <![CDATA[>=]]> #{queryMaterialReqVo.statCost}
+            </if>
+            <if test="queryMaterialReqVo.clickCnt != null and queryMaterialReqVo.clickCntCmpType != null and queryMaterialReqVo.clickCntCmpType == 1">
+                and c.click_cnt <![CDATA[>]]> #{queryMaterialReqVo.clickCnt}
+            </if>
+            <if test="queryMaterialReqVo.clickCnt != null and queryMaterialReqVo.clickCntCmpType != null and queryMaterialReqVo.clickCntCmpType == 2">
+                and c.click_cnt = #{queryMaterialReqVo.clickCnt}
+            </if>
+            <if test="queryMaterialReqVo.clickCnt != null and queryMaterialReqVo.clickCntCmpType != null and queryMaterialReqVo.clickCntCmpType == 3">
+                and c.click_cnt <![CDATA[>=]]> #{queryMaterialReqVo.clickCnt}
+            </if>
+            <if test="queryMaterialReqVo.attributionConvertCnt != null and queryMaterialReqVo.attributionConvertCntCmpType != null and queryMaterialReqVo.attributionConvertCntCmpType == 1">
+                and c.attribution_convert_cnt <![CDATA[>]]> #{queryMaterialReqVo.attributionConvertCnt}
+            </if>
+            <if test="queryMaterialReqVo.attributionConvertCnt != null and queryMaterialReqVo.attributionConvertCntCmpType != null and queryMaterialReqVo.attributionConvertCntCmpType == 2">
+                and c.attribution_convert_cnt = #{queryMaterialReqVo.attributionConvertCnt}
+            </if>
+            <if test="queryMaterialReqVo.attributionConvertCnt != null and queryMaterialReqVo.attributionConvertCntCmpType != null and queryMaterialReqVo.attributionConvertCntCmpType == 3">
+                and c.attribution_convert_cnt <![CDATA[>=]]> #{queryMaterialReqVo.attributionConvertCnt}
+            </if>
+            <if test="queryMaterialReqVo.agentId != null">
+                and adv.agent_id = #{queryMaterialReqVo.agentId}
+            </if>
+            <if test="queryMaterialReqVo.corporateId !=null">
+                and adv.corporate_id = #{queryMaterialReqVo.corporateId}
+            </if>
+            <if test="queryMaterialReqVo.deriveType == 1">
+                and ((select count(*) from hot_material_derive_task as t where t.task_status = 'SUCCESS'
+                and t.advertiser_id = c.advertiser_id and t.material_id = c.material_id) <![CDATA[>]]> 0)
+            </if>
+            <if test="queryMaterialReqVo.deriveType == 2">
+                and ((select count(*) from hot_material_derive_task as t where t.task_status = 'SUCCESS'
+                and t.advertiser_id = c.advertiser_id and t.material_id = c.material_id) = 0)
+            </if>
+            <if test="queryMaterialReqVo.deriveType == 3">
+                and ((select count(*) from hot_material_derive_task as t where t.task_status = 'SUCCESS'
+                and t.advertiser_id = c.advertiser_id and t.material_id = c.material_id and  DATE(t.create_time) = CURDATE()) = 0)
+            </if>
+        </where>
+        order by c.stat_cost desc
+    </select>
+
+    <select id="queryAllVideo" resultType="com.semple.manager.hotmaterialderive.resp.vo.QueryAllMaterialRespVo">
+        select
+        c.material_id as materialId,
+        c.material_name as materialName
+        from `${tableName}` as c left join hot_material_advertiser as adv on (c.advertiser_id =
+        adv.advertiser_id)
+        <where>
+            c.deleted = 1
+            <if test="agentId != null">
+                and adv.agent_id = #{agentId}
+            </if>
+            <if test="advertiserId != null and advertiserId != ''">
+                and c.advertiser_id = #{advertiserId}
+            </if>
+            <if test="corporateId !=null">
+                and adv.corporate_id = #{corporateId}
+            </if>
+        </where>
+    </select>
+
+    <select id="queryById" resultType="com.semple.manager.hotmaterialderive.bean.vo.AdvCostDataVo">
+        select adv.acct_type,
+               adv.agent_id,
+               adv.advertiser_name as advertiserName,
+               adv.corporate_id as corporateId,
+               c.advertiser_id     as advertiserId,
+               c.material_id       as materialId,
+               c.material_name     as materialName
+        from `${tableName}` as c
+                 left join hot_material_advertiser as adv on (c.advertiser_id = adv.advertiser_id)
+        where c.deleted = 1
+          and c.id = #{id}
+    </select>
+
+
+    <delete id="deleteByAdvIds">
+        delete from `${tableName}` as cost where cost.advertiser_id in
+        <foreach item="item" collection="list" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+    </delete>
+
+
+    <delete id="deleteAdvMaterial">
+        delete
+        from `${tableName}` as cost
+        where cost.advertiser_id = #{advertiserId}
+          and cost.material_id = #{materialId}
+    </delete>
+
+
+    <select id="queryAdvMaterials" parameterType="String" resultType="Long">
+        select cost.material_id
+        from `${tableName}` as cost
+        where cost.material_id != '-' and cost.advertiser_id = #{advertiserId}
+    </select>
+
+
+    <update id="batchUpdate" >
+        <foreach collection="list" item="item" separator=";">
+            UPDATE `${tableName}`
+            SET
+            video_id = #{item.videoId},
+            video_url = #{item.videoUrl},
+            poster_url = #{item.posterUrl},
+            file_name = #{item.fileName},
+            format = #{item.format},
+            duration = #{item.duration},
+            update_time = NOW()
+            WHERE advertiser_id = #{item.advertiserId}  and material_id = #{item.materialId}
+        </foreach>
+    </update>
+
+
+
+    <update id="batchUpdateCost" >
+        <foreach collection="list" item="item" separator=";">
+            UPDATE `${tableName}`
+            <trim prefix="SET" suffixOverrides=",">
+                <if test="item.materialName !=null">
+                    material_name = #{item.materialName},
+                </if>
+                 <if test="item.statCost !=null">
+                     stat_cost = #{item.statCost},
+                 </if>
+                <if test="item.clickCnt !=null">
+                    click_cnt = #{item.clickCnt},
+                 </if>
+                <if test="item.attributionConversionRate !=null">
+                    attribution_conversion_rate = #{item.attributionConversionRate},
+                </if>
+                <if test="item.ctr !=null">
+                    ctr = #{item.ctr},
+                </if>
+                <if test="item.roi !=null">
+                    roi = #{item.roi},
+                </if>
+                <if test="item.attributionConvertCnt !=null">
+                    attribution_convert_cnt = #{item.attributionConvertCnt},
+                </if>
+                update_time = NOW()
+            </trim>
+            WHERE advertiser_id = #{item.advertiserId}  and material_id = #{item.materialId}
+        </foreach>
+    </update>
+
+
+    <select id="selectByMaterialId" resultType="com.semple.manager.hotmaterialderive.bean.HotMaterialAdvertiserCost">
+       select
+           cost.material_id as materialId,
+           cost.poster_url as posterUrl
+        from `${tableName}` as cost
+        where cost.material_id = #{materialId}
+    </select>
+
+
+</mapper>

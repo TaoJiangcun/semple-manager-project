@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.payrecord.mapper.MessageGroupInfoMapper">
+
+    <select id="getByMsgType" resultType="com.semple.manager.base.vo.resp.MessageGroupInfoRespVo">
+        select
+            g.id,
+            g.group_id,
+            g.group_name,
+            g.agent_id
+        from `message_group_info` as g
+                 left join `message_type` t on (g.`message_type_id` = t.`id`)
+        where  g.`deleted` = 1
+          and g.corporate_id = #{corporateId}
+          and t.`message_type_name` = #{messageTypeName}
+        order by g.create_time desc
+    </select>
+
+</mapper>

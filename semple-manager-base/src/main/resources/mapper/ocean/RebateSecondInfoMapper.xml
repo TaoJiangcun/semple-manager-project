@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.RebateSecondInfoMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.RebateSecondInfoRespVo">
+        SELECT
+            t.id,
+            t.agent_id,
+            agent_info.agent_name,
+            t.acct_type_id,
+            acct_type_info.acct_type_name,
+            acct_type_rule_info.id acctTypeRuleId,
+            acct_type_rule_info.rule_name acctTypeRuleName,
+            t.industry_type_id industryTypeId,
+            industry_class_info.industry_class_name industryTypeName,
+            t.system_tag_id,
+            system_tag_info.system_tag_name,
+            t.public_policy,
+            t.public_after,
+            t.private_policy,
+            t.private_after,
+            t.rebate_type_id,
+            rebate_type.rebate_type_name,
+            t.effective_status_code,
+            effectiveStatus.dict_item_name,
+            DATE_FORMAT(t.effective_time, '%Y-%m-%d %H:%i') as effectiveTime,
+            DATE_FORMAT(t.end_time, '%Y-%m-%d %H:%i') as endTime,
+            createUser.user_name as create_by
+        FROM rebate_second_info t
+        LEFT JOIN rebate_type ON t.rebate_type_id = rebate_type.id
+        LEFT JOIN agent_info ON t.agent_id = agent_info.id
+        LEFT JOIN acct_type_info ON t.acct_type_id = acct_type_info.id
+        LEFT JOIN acct_type_rule_info ON t.acct_type_rule_id = acct_type_rule_info.id
+        LEFT JOIN industry_class_info ON t.industry_type_id = industry_class_info.id
+        LEFT JOIN system_tag_info ON t.system_tag_id = system_tag_info.id
+        LEFT JOIN sys_dict_item effectiveStatus ON effectiveStatus.dict_type_code = 'EFFECTIVE_STATUS' AND
+        t.effective_status_code = effectiveStatus.dict_item_value
+        LEFT JOIN sys_user createUser ON t.create_by = createUser.id
+        WHERE t.deleted = 1
+        <if test="corporateId != null">
+            AND agent_info.corporate_id = #{corporateId}
+        </if>
+        <if test="agentId != null">
+            AND t.agent_id = #{agentId}
+        </if>
+        <if test="id != null">
+            AND t.id = #{id}
+        </if>
+        <if test="effectiveStatus != null and effectiveStatus!=''">
+            AND t.effective_status_code = #{effectiveStatus}
+        </if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="findGroupByEffectiveStatusCount"
+            resultType="com.semple.manager.base.vo.resp.QueryRebateEffectiveStatusCountRespVo">
+        select
+            count(1) as total, effective_status_code as effectiveStatusCode
+        from
+        rebate_second_info t
+        LEFT JOIN agent_info ON t.agent_id = agent_info.id
+        where t.deleted = 1
+        <if test="corporateId != null">
+            AND agent_info.corporate_id = #{corporateId}
+        </if>
+        <if test="agentId != null">
+            AND t.agent_id = #{agentId}
+        </if>
+        <if test="id != null">
+            AND t.id = #{id}
+        </if>
+        group by t.effective_status_code
+    </select>
+    <select id="findUpdateRebate" resultType="com.semple.manager.base.vo.resp.RebateSecondInfoRespVo">
+        select
+            t.id as id,
+            t.agent_id as agentId,
+            agent_info.agent_name as agentName,
+            t.acct_type_id as acctTypeId,
+            acct_type_info.acct_type_name as acctTypeName,
+            t.industry_type_id as industryTypeId,
+            industry_class_info.industry_class_name as industryTypeName,
+            t.system_tag_id as systemTagId,
+            system_tag_info.system_tag_name as systemTagName,
+            t.public_policy,
+            t.public_after,
+            t.private_policy,
+            t.private_after,
+            t.rebate_type_id as rebateTypeId,
+            rebate_type.rebate_type_name as rebateTypeName,
+            t.effective_status_code,
+            DATE_FORMAT(t.effective_time, '%Y-%m-%d %H:%i') as effectiveTime,
+            DATE_FORMAT(t.end_time, '%Y-%m-%d %H:%i') as endTime,
+            sys_user.user_name as createBy
+        from
+        (select * from rebate_second_info where effective_status_code in('IN_EFFECTIVE') and deleted = 1) as t
+        left join rebate_type on rebate_type.id = t.rebate_type_id
+        left join agent_info on agent_info.id = t.agent_id
+        left join acct_type_info on acct_type_info.id = t.acct_type_id
+        left join industry_class_info on industry_class_info.id = t.industry_type_id
+        left join system_tag_info on system_tag_info.id = t.system_tag_id
+        left join sys_user on sys_user.id = t.create_by
+        <where>
+            <if test="corporateId != null">
+                and agent_info.corporate_id = #{corporateId}
+            </if>
+            <if test="agentId != null">
+                and t.agent_id = #{agentId}
+            </if>
+            <if test="acctTypeId != null">
+                and t.acct_type_id = #{acctTypeId}
+            </if>
+            <if test="acctTypeRuleId != null">
+                and t.acct_type_rule_id = #{acctTypeRuleId}
+            </if>
+            <if test="industryClassId != null">
+                and t.industry_type_id = #{industryClassId}
+            </if>
+            <if test="systemTagId != null">
+                and t.system_tag_id = #{systemTagId}
+            </if>
+            <if test="publicPolicy != null">
+                AND t.public_policy ${publicPolicyWhere} #{publicPolicy}
+            </if>
+            <if test="privatePolicy != null">
+                AND t.private_policy ${privatePolicyWhere} #{privatePolicy}
+            </if>
+        </where>
+        Order By t.id DESC
+    </select>
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.RebateSecondInfoRespVo">
+        SELECT
+        t.id,
+        t.agent_id,
+        agent_info.agent_name,
+        t.acct_type_id,
+        acct_type_info.acct_type_name,
+        acct_type_rule_info.id acctTypeRuleId,
+        acct_type_rule_info.rule_name acctTypeRuleName,
+        t.industry_type_id industryTypeId,
+        industry_class_info.industry_class_name industryTypeName,
+        t.system_tag_id,
+        system_tag_info.system_tag_name,
+        t.public_policy,
+        t.public_after,
+        t.private_policy,
+        t.private_after,
+        t.rebate_type_id,
+        rebate_type.rebate_type_name,
+        t.effective_status_code,
+        effectiveStatus.dict_item_name,
+        DATE_FORMAT(t.effective_time, '%Y-%m-%d %H:%i') as effectiveTime,
+        DATE_FORMAT(t.end_time, '%Y-%m-%d %H:%i') as endTime,
+        createUser.user_name as create_by        FROM rebate_second_info t
+        LEFT JOIN rebate_type ON t.rebate_type_id = rebate_type.id
+        LEFT JOIN agent_info ON t.agent_id = agent_info.id
+        LEFT JOIN acct_type_info ON t.acct_type_id = acct_type_info.id
+        LEFT JOIN acct_type_rule_info ON t.acct_type_rule_id = acct_type_rule_info.id
+        LEFT JOIN industry_class_info ON t.industry_type_id = industry_class_info.id
+        LEFT JOIN system_tag_info ON t.system_tag_id = system_tag_info.id
+        LEFT JOIN sys_dict_item effectiveStatus ON effectiveStatus.dict_type_code = 'EFFECTIVE_STATUS' AND
+        t.effective_status_code = effectiveStatus.dict_item_value
+        LEFT JOIN sys_user createUser ON t.create_by = createUser.id
+        WHERE t.deleted = 1
+        <if test="ids != null and ids.size()>0">
+            AND t.id IN
+            <foreach item="item" index="index" collection="ids" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+</mapper>

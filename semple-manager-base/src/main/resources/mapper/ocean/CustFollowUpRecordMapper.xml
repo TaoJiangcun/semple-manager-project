@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustFollowUpRecordMapper">
+
+    <sql id="queryPage">
+        select * from cust_follow_up_record t
+        where t.deleted = 1
+        AND t.corporate_id = #{param.corporateId}
+        <if test="param != null">
+            <if test="param.subjectName != null and param.subjectName != ''">
+                and t.subject_name = #{param.subjectName}
+            </if>
+            <if test="param.attribute != null">
+                and t.attribute = #{param.attribute}
+            </if>
+            <if test="param.industry != null">
+                and t.industry = #{param.industry}
+            </if>
+            <if test="param.platformId != null and param.platformId != ''">
+                and t.id in (select follow_up_id from cust_follow_up_record_platform where platform_id =
+                #{param.platformId})
+            </if>
+            <if test="param.followStatus != null">
+                and t.follow_status = #{param.followStatus}
+            </if>
+            <if test="param.createBy != null and param.createBy !=''">
+                and t.create_by = #{param.createBy}
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and t.create_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.responId != null and param.responId != ''">
+                and t.respon_id = #{param.responId}
+            </if>
+            <if test="param.remarks != null and param.remarks != ''">
+                and t.remarks like concat('%',#{param.remarks},'%')
+            </if>
+            <if test="param.isPublic != null">
+                and t.is_public = #{param.isPublic}
+            </if>
+        </if>
+        order by t.create_time desc
+    </sql>
+
+    <select id="pageList" resultType="com.semple.manager.base.bean.ocean.CustFollowUpRecord">
+        <include refid="queryPage"/>
+    </select>
+
+    <select id="pageByClaim" resultType="com.semple.manager.base.bean.ocean.CustFollowUpRecord">
+        <include refid="queryPage"/>
+    </select>
+
+    <select id="enterPublicList" resultType="com.semple.manager.base.bean.ocean.CustFollowUpRecord">
+        select cfur.*
+        from cust_follow_up_record cfur
+                 inner join sys_user su on cfur.respon_id = su.id
+        where cfur.deleted = 1
+          and su.deleted = 1
+          and cfur.follow_status = 1
+          and cfur.is_public = 1
+          and su.status = 'RESIGNATION'
+    </select>
+
+</mapper>

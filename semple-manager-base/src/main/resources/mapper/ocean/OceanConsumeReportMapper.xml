@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.OceanConsumeReportMapper">
+
+    <resultMap id="oceanConsumeReportResultMap" type="com.semple.manager.base.bean.ocean.OceanConsumeReport">
+        <id column="id" property="id"/>
+        <result column="advertiser_id" property="advertiserId"/>
+        <result column="advertiser_name" property="advertiserName"/>
+        <result column="date_str" property="dateStr"/>
+        <result column="company_id" property="companyId"/>
+        <result column="company_name" property="companyName"/>
+        <result column="first_industry" property="firstIndustry"/>
+        <result column="second_industry" property="secondIndustry"/>
+        <result column="cost" property="cost"/>
+        <result column="grant_cost" property="grantCost"/>
+        <result column="no_grant_cost" property="noGrantCost"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="acct_id" property="acctId"/>
+        <result column="system_tag_id" property="systemTagId"/>
+    </resultMap>
+
+    <insert id="batchInsert">
+        INSERT INTO ${tableName} (`id`,
+                                  `advertiser_id`,
+                                  `advertiser_name`,
+                                  `date_str`,
+                                  `company_id`,
+                                  `company_name`,
+                                  `first_industry`,
+                                  `second_industry`,
+                                  `cost`,
+                                  `grant_cost`,
+                                  `no_grant_cost`,
+                                  `data_json`,
+                                  `corporate_id`,
+                                  `agent_id`,
+                                  `acct_id`,
+                                  `system_tag_id`)
+        VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.id},
+            #{data.advertiserId},
+            #{data.advertiserName},
+            #{data.dateStr},
+            #{data.companyId},
+            #{data.companyName},
+            #{data.firstIndustry},
+            #{data.secondIndustry},
+            #{data.cost},
+            #{data.grantCost},
+            #{data.noGrantCost},
+            #{data.dataJson},
+            #{data.corporateId},
+            #{data.agentId},
+            #{data.acctId},
+            #{data.systemTagId}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 汇总当天非赠款消耗金额，用于判断本次拉取数据是否比库内数据更完整。 -->
+    <select id="sumNoGrantCostByDay" resultType="java.math.BigDecimal">
+        SELECT COALESCE(sum(no_grant_cost), 0)
+        FROM ${tableName}
+        WHERE date_str = #{dayStr}
+          and deleted = 1
+    </select>
+
+    <!-- 物理删除动态表当天明细，重新拉取更完整数据前使用。 -->
+    <delete id="deleteByDay">
+        delete from ${tableName}
+        where date_str = #{dayStr}
+    </delete>
+
+    <!-- 查询动态表中指定日期最大的创建时间，用于近期轮巡同步过滤。。 -->
+    <select id="queryAnyCreateTimeByDay" resultType="java.util.Date">
+        select MAX(create_time)
+        from ${tableName}
+        where date_str = #{dayStr}
+          and deleted = 1
+        limit 1
+    </select>
+
+
+    <select id="queryAdvertiserIds" resultType="java.lang.Long">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            t.advertiser_id
+            FROM
+            ${tableName} t
+            WHERE
+            t.deleted = 1
+              and t.corporate_id = #{param.corporateId}
+            <if test="param != null">
+                <if test="param.startDay == param.endDay">
+                    AND t.date_str = #{param.startDay}
+                </if>
+                <if test="param.startDay != param.endDay">
+                    AND t.date_str BETWEEN #{param.startDay} AND #{param.endDay}
+                </if>
+                <if test="param.advertiserId != null">
+                    and t.advertiser_id = #{param.advertiserId}
+                </if>
+                <if test="param.advertiserName != null">
+                    and t.advertiser_name = #{param.advertiserName}
+                </if>
+                <if test="param.companyId != null">
+                    and t.company_id = #{param.companyId}
+                </if>
+                <if test="param.companyName != null">
+                    and t.company_name = #{param.companyName}
+                </if>
+                <if test="param.advertiserIds != null and param.advertiserIds.size() > 0">
+                    AND t.advertiser_id in
+                    <foreach collection="param.advertiserIds" item="advertiserId" index="index" open="(" close=")" separator=",">
+                        #{advertiserId}
+                    </foreach>
+                </if>
+                <if test="param.agentId != null">
+                    and t.agent_id = #{param.agentId}
+                </if>
+                <if test="param.acctIds != null and param.acctIds.size() > 0">
+                    and t.acct_id in
+                    <foreach collection="param.acctIds" item="acctId" index="index" open="(" close=")" separator=",">
+                        #{acctId}
+                    </foreach>
+                </if>
+                <if test="param.systemTagIds != null and param.systemTagIds.size() > 0">
+                    and t.system_tag_id in
+                    <foreach collection="param.systemTagIds" item="systemTagId" index="index" open="(" close=")" separator=",">
+                        #{systemTagId}
+                    </foreach>
+                </if>
+            </if>
+        </foreach>
+
+    </select>
+
+    <select id="queryRecords" resultType="com.semple.manager.base.bean.ocean.OceanConsumeReport">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            #{tableName} tableName,
+            id id
+            FROM
+            ${tableName}
+            WHERE
+            deleted = 1 and corporate_id = #{corporateId}
+            <if test="startDay == endDay">
+                AND date_str = #{startDay}
+            </if>
+            <if test="startDay != endDay">
+                AND date_str BETWEEN #{startDay} AND #{endDay}
+            </if>
+            <if test="advertiserIds.size() == 1">
+                AND advertiser_id = #{advertiserIds[0]}
+            </if>
+            <if test="advertiserIds.size() > 1">
+                AND advertiser_id in
+                <foreach collection="advertiserIds" item="advertiserId" index="index" open="(" close=")" separator=",">
+                    #{advertiserId}
+                </foreach>
+            </if>
+        </foreach>
+    </select>
+
+    <select id="queryDates" resultType="java.lang.String">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            date_str
+            FROM
+            ${tableName}
+            WHERE
+            deleted = 1 and corporate_id = #{param.corporateId}
+            <if test="param != null">
+                <if test="param.startDay == param.endDay">
+                    AND date_str = #{param.startDay}
+                </if>
+                <if test="param.startDay != param.endDay">
+                    AND date_str BETWEEN #{param.startDay} AND #{param.endDay}
+                </if>
+                <if test="param.advertiserId != null">
+                    and advertiser_id = #{param.advertiserId}
+                </if>
+            </if>
+        </foreach>
+    </select>
+
+    <select id="amountStatistics" resultType="com.semple.manager.base.bean.ocean.OceanConsumeReport">
+        <foreach collection="tableNames" item="tableName" index="index" open=" " close=" " separator="union all">
+            SELECT
+            sum(cost) cost,
+            sum(grant_cost) grantCost,
+            sum(no_grant_cost) noGrantCost
+            FROM
+            ${tableName}
+            WHERE
+            deleted = 1
+            and corporate_id = #{param.corporateId}
+            <if test="param != null">
+                <if test="param.startDay == param.endDay">
+                    AND date_str = #{param.startDay}
+                </if>
+                <if test="param.startDay != param.endDay">
+                    AND date_str BETWEEN #{param.startDay} AND #{param.endDay}
+                </if>
+                <if test="param.advertiserIds != null and param.advertiserIds.size() > 0">
+                    AND advertiser_id in
+                    <foreach collection="param.advertiserIds" item="advertiserId" index="index" open="(" close=")" separator=",">
+                        #{advertiserId}
+                    </foreach>
+                </if>
+            </if>
+        </foreach>
+    </select>
+
+    <select id="queryByIds" resultMap="oceanConsumeReportResultMap">
+        select
+            `id`,
+            `advertiser_id`,
+            `advertiser_name`,
+            `date_str`,
+            `company_id`,
+            `company_name`,
+            `first_industry`,
+            `second_industry`,
+            `cost`,
+            `grant_cost`,
+            `no_grant_cost`,
+            `agent_id`,
+            `acct_id`,
+            `system_tag_id`
+        from ${tableName} where deleted = 1 and id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="queryMinBuildTimeByCust" resultType="java.lang.String">
+        select min(date_str) from ${tableName} where deleted = 1
+        AND advertiser_id in
+        <foreach collection="advertiserIds" item="advertiserId" index="index" open="(" close=")" separator=",">
+            #{advertiserId}
+        </foreach>
+    </select>
+
+</mapper>

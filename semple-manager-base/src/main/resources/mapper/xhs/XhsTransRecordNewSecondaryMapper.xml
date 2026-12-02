@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.xhs.XhsTransRecordNewSecondaryMapper">
+
+
+    <select id="queryByAdvId" resultType="com.semple.manager.base.vo.resp.GetAdvRechargeRespVo">
+        SELECT
+            d.id,
+            t.id tranRecordId,
+            d.cust_id as custId,
+            d.agent_id as agentId,
+            d.agent_name as agentName,
+            d.acct_type_name as acctTypeName,
+            d.acct_type_id as acctTypeId,
+            t.tran_voucher as tranVoucher,
+            (d.amount - d.frozen_amount) as amount,
+            d.frozen_amount as frozenAmount,
+            d.rebate_amount as rebateAmount,
+            d.customer_reserve_id as customerReserveId,
+            c.name  as customerReserveName,
+            c.business_type as businessType,
+            d.rebate_policy as rebatePolicy,
+            d.rebate_type_name as  rebateTypeName,
+            d.agent_rebate_policy as agentRebatePolicy,
+            d.agent_rebate_type_name as agentRebateTypeName,
+            t.tran_time as tranTime,
+            d.industry_class_name as industryClassName,
+            d.industry_class_id as industryClassId,
+            ifnull((select sum(pd.amount) from xhs_trans_record_detail_new_secondary as pd where pd.deleted = 1 and pd.tran_out_id = d.id and pd.advertiser_id  = #{tranInAdvId}),0) as refundAmount
+        FROM
+            xhs_trans_record_detail_new_secondary AS d
+                LEFT JOIN xhs_trans_record_new_secondary AS t ON (d.tran_id = t.id)
+                LEFT JOIN `customer_reserve_acct` as c on (d.customer_reserve_id = c.id and c.`deleted` = 1)
+        WHERE
+            d.advertiser_id = #{tranInAdvId}
+          AND d.agent_id = #{agentId}
+          AND d.tran_type = 1
+          AND d.deleted = 1
+          AND (d.amount - d.frozen_amount) > IFNULL((
+                                    SELECT SUM(pd.amount)
+                                    FROM xhs_trans_record_detail_new_secondary AS pd
+                                    WHERE pd.deleted = 1 and pd.tran_out_id = d.id AND pd.advertiser_id = #{tranInAdvId}
+                                ), 0)
+          AND d.customer_reserve_id = (
+            SELECT d2.customer_reserve_id
+            FROM xhs_trans_record_detail_new_secondary AS d2
+                     LEFT JOIN xhs_trans_record_new_secondary AS t2 ON (d2.tran_id = t2.id)
+            WHERE
+                d2.advertiser_id = #{tranInAdvId}
+              AND d2.agent_id = #{agentId}
+              AND d2.tran_type = 1
+              AND d2.deleted = 1
+              AND (d2.amount-d2.frozen_amount) > IFNULL((
+                                         SELECT SUM(pd2.amount)
+                                         FROM xhs_trans_record_detail_new_secondary AS pd2
+                                         WHERE pd2.deleted = 1 and pd2.tran_out_id = d2.id AND pd2.advertiser_id = #{tranInAdvId}
+                                     ), 0)
+            ORDER BY d2.tran_time DESC
+            LIMIT 1
+            )
+        ORDER BY d.tran_time DESC;
+    </select>
+
+    <select id="supplementPage" resultType="com.semple.manager.base.vo.resp.xhs.EnterXhsOrderTransferRecordRespVo">
+        select
+        t.id,
+        t.tran_time transactionTime,
+        t.tran_type type,
+        t.`tran_in_adv_id` AS tranInAdvId,
+        t.`tran_in_adv_name` AS tranInAdvName,
+        t.`tran_out_adv_id` AS tranOutAdvId,
+        t.`tran_out_adv_name` AS tranOutAdvName,
+        t.amount,
+        t.rebate_amount paymentAmount,
+        t.remain_amount remainAmount,
+        t.cust_id,
+        xci.cust_name custName,
+        sy.user_name responName,
+        sy2.user_name businessName,
+        sd.dept_name responseDept,
+        t.tran_voucher payVoucher,
+        t.order_type orderType,
+        t.tran_status tranStatus,
+        t.change_reserve changeReserve,
+        t.reason,
+        t.agent_rebate_amount agentRebateAmount,
+        t.agent_profit agentProfit
+        from xhs_trans_record_new_secondary t
+        left join customer_info xci on t.cust_id = xci.id
+        left join sys_user sy on xci.respons_id = sy.id
+        left join sys_user sy2 on xci.business_id = sy2.id
+        left join sys_dept sd on sy.dept_id = sd.id
+        where t.`deleted` = 1
+        <if test="param != null">
+            <if test="param.id != null and param.id != ''">
+                and t.id like concat('%',#{param.id},'%')
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and t.tran_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id = #{param.custId}
+            </if>
+            <if test="param.tranInInfo != null and param.tranInInfo != ''">
+                and (t.tran_in_adv_id like concat('%',#{param.tranInInfo},'%')
+                or t.tran_in_adv_name like concat('%',#{param.tranInInfo},'%'))
+            </if>
+            <if test="param.tranOutInfo != null and param.tranOutInfo != ''">
+                and (t.tran_out_adv_id like concat('%',#{param.tranOutInfo},'%')
+                or t.tran_out_adv_name like concat('%',#{param.tranOutInfo},'%'))
+            </if>
+            <if test="param.corporateId != null">
+                AND xci.`corporate_id` =#{param.corporateId}
+            </if>
+            <if test="param.agentId != null">
+                AND t.`agent_id` =#{param.agentId}
+            </if>
+            <if test="param.tranType != null">
+                AND t.`tran_type` =#{param.tranType}
+            </if>
+            <if test="param.tranStatus != null">
+                AND t.`tran_status` =#{param.tranStatus}
+            </if>
+            <if test="param.businessId != null">
+                AND xci.`business_id` =#{param.businessId}
+            </if>
+        </if>
+        order by t.tran_time desc,t.create_time desc
+    </select>
+
+    <select id="detailPage" resultType="com.semple.manager.base.vo.resp.QueryTransDetailRespVo">
+        select
+        DATE_FORMAT(rd.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+        (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+        (case cra.business_type when 'BUSINESS_TO_BUSINESS' then true else false end) isPublic,
+        d.`advertiser_id` as advertiserId,
+        d.`advertiser_name` as advertiserName,
+        d.`amount`,
+        d.`rebate_policy` as rebatePolicy,
+        d.`rebate_after_policy`,
+        d.`rebate_type_name` as rebateTypeName,
+        d.`rebate_amount` as rebateAmount,
+        d.cust_id as custId,
+        d.customer_reserve_id as customerReserveId,
+        d.`agent_name` as agentName,
+        d.`acct_type_name` as acctTypeClassName,
+        d.`industry_class_name` as industryClassName,
+        d.`tran_out_id` as tranOutId,
+        d.`tran_id` as tranId,
+        d.agent_rebate_policy agentRebatePolicy,
+        d.`agent_rebate_after_policy`,
+        d.agent_rebate_amount agentRebateAmount,
+        d.agent_profit agentProfit,
+        d.agent_rebate_type_name agentRebateTypeName,
+        d.profit_coefficient profitCoefficient
+        from `xhs_trans_record_detail_new_secondary` as d
+        left join customer_info xci on d.cust_id = xci.id
+        left join xhs_trans_record_new_secondary rd on d.tran_id = rd.id
+        left join customer_reserve_acct cra on d.customer_reserve_id = cra.id
+        where d.`deleted` = 1
+        <if test="param != null">
+            <if test="param.id != null and param.id != ''">
+                and d.tran_id like concat('%',#{param.id},'%')
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and d.tran_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and d.cust_id = #{param.custId}
+            </if>
+            <if test="param.tranInInfo != null and param.tranInInfo != ''">
+                and (rd.tran_in_adv_id like concat('%',#{param.tranInInfo},'%')
+                or rd.tran_in_adv_name like concat('%',#{param.tranInInfo},'%'))
+            </if>
+            <if test="param.tranOutInfo != null and param.tranOutInfo != ''">
+                and (rd.tran_out_adv_id like concat('%',#{param.tranOutInfo},'%')
+                or rd.tran_out_adv_name like concat('%',#{param.tranOutInfo},'%'))
+            </if>
+            <if test="param.corporateId != null">
+                AND xci.`corporate_id` =#{param.corporateId}
+            </if>
+            <if test="param.agentId != null">
+                AND d.`agent_id` =#{param.agentId}
+            </if>
+            <if test="param.tranType != null">
+                AND d.`tran_type` =#{param.tranType}
+            </if>
+            <if test="param.tranStatus != null">
+                AND rd.`tran_status` =#{param.tranStatus}
+            </if>
+            <if test="param.businessId != null">
+                AND xci.`business_id` =#{param.businessId}
+            </if>
+        </if>
+        order by d.`tran_time` desc
+    </select>
+
+    <select id="getTranStatusCount" resultType="java.util.Map">
+        select
+        count(*) as cnt,
+        r.tran_in_adv_id as advertiserId
+        from xhs_trans_record_new_secondary AS r
+        where r.deleted =1 and r.tran_type = 1
+        and r.tran_status = 0
+        and r.tran_in_adv_id in
+        <foreach collection="advertiserIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        group by r.tran_in_adv_id
+    </select>
+
+
+    <update id="batchUpdate">
+        <foreach collection="list" item="item" index="index" separator=";" close="">
+            update xhs_trans_record_new_secondary
+            <set>
+                     tran_status = #{item.tranStatus},
+                     <if test="item.tranVoucher!=null and item.tranVoucher != ''">
+                         tran_voucher = #{item.tranVoucher},
+                     </if>
+                     <if test="item.reason !=null and item.reason != ''">
+                         reason = #{item.reason},
+                     </if>
+                     <if test="item.tranTime !=null">
+                         tran_time = #{item.tranTime},
+                     </if>
+                    <if test="item.updateBy !=null">
+                         update_by = #{item.updateBy},
+                    </if>
+                    `rebate_amount`  = #{item.rebateAmount},
+                     agent_rebate_amount = #{item.agentRebateAmount},
+                     agent_profit = #{item.agentProfit},
+                    update_time = now()
+            </set>
+            where id = #{item.id}
+         </foreach>
+    </update>
+</mapper>

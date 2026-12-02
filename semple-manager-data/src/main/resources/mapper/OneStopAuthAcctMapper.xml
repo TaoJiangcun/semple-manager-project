@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.data.mapper.OneStopAuthAcctMapper">
+
+
+
+    <select id="queryList"  resultType="com.semple.manager.data.vo.resp.OneStopAuthAcctRespVo">
+        select
+             t.id,
+             t.one_stop_auth_acct oneStopAuthAcct,
+             t.add_Time as addTime
+        from one_stop_auth_acct t
+        where t.platform = #{platform} order by t.add_Time desc
+    </select>
+
+
+
+    <select id="queryAll" resultType="String">
+        select one_stop_auth_acct  from one_stop_auth_acct
+            where platform = #{platform}
+    </select>
+
+
+    <delete id="deleteById" parameterType="Long">
+        delete from  one_stop_auth_acct t where t.id = #{id}
+    </delete>
+
+
+    <delete id="deleteByIds" parameterType="Long">
+        delete from one_stop_auth_acct t where t.id in
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

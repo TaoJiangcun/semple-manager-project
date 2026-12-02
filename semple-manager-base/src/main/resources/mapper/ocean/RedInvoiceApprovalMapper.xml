@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.RedInvoiceApprovalMapper">
+
+    <select id="findRedInvoiceApprovalPage" resultType="com.semple.manager.base.vo.resp.QueryRedInvoiceApprovalRespVo">
+        SELECT
+        t.id,
+        t.cust_id custId,
+        t.approval_code approvalCode,
+        t.approval_status_code approvalStatusCode,
+        s3.cust_name custName,
+        t.invoice_method invoiceMethod,
+        t.amount amount,
+        t.reason reason,
+        t.invoice_subject invoiceSubject,
+        t.invoice_title invoiceTitle,
+        t.invoice_title_type invoiceTitleType,
+        t.tin tin,
+        t.opening_bank openingBank,
+        t.bank_num bankNum,
+        s2.blue_invoice_number blueInvoiceNumber,
+        t.red_invoice_num redInvoiceNum,
+        s4.user_name createBy,
+        t.create_time createTime
+        FROM red_invoice_approval t
+        LEFT JOIN red_invoice_blue_invoice_relation s1 ON t.id = s1.red_invoice_id
+        LEFT JOIN invoice_approval s2 ON s1.blue_invoice_id = s2.id
+        LEFT JOIN customer_info s3 ON t.cust_id = s3.id
+        LEFT JOIN sys_user s4 ON t.create_by = s4.id
+        WHERE s3.corporate_id = #{corporateId}
+        <if test="custId != null and custId != ''">
+           and t.cust_id = #{custId}
+        </if>
+        <if test="invoiceTitleId != null">
+            and t.invoice_title_id = #{invoiceTitleId}
+        </if>
+        <if test="invoiceSubject != null and invoiceSubject != ''">
+            and t.invoice_subject = #{invoiceSubject}
+        </if>
+        <if test="approvalStatusCode != null and approvalStatusCode != ''">
+            and t.approval_status_code = #{approvalStatusCode}
+        </if>
+        <if test="amount != null">
+            and t.amount = #{amount}
+        </if>
+        <if test="blueInvoiceNumber != null  and blueInvoiceNumber != ''">
+            and s2.blue_invoice_number = #{blueInvoiceNumber}
+        </if>
+        <if test="redInvoiceNum != null  and redInvoiceNum != ''">
+            and t.red_invoice_num = #{redInvoiceNum}
+        </if>
+        <if test="id != null">
+            and t.id = #{id}
+        </if>
+        <if test="startDay != null and startDay !='' and endDay !=null and endDay !=''">
+            and t.create_time between CONCAT(#{startDay}, ' 00:00:00') and CONCAT(#{endDay}, ' 23:59:59')
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="findRedInvoiceApprovalDetail" resultType="com.semple.manager.base.vo.resp.QueryRedInvoiceApprovalDetailRespVo">
+        SELECT
+            t.id id,
+            t.invoice_method invoiceMethod,
+            t.amount amount,
+            t.reason reason,
+            s3.cust_name custName,
+            t.invoice_title_type invoiceTitleType,
+            t.invoice_subject invoiceSubject,
+            t.invoice_title invoiceTitle,
+            t.tin tin,
+            t.bank_num bankNum,
+            t.opening_bank openingBank,
+            t.red_invoice_num redInvoiceNum,
+            s2.blue_invoice_number blueInvoiceNumber,
+            t.approval_status_code approvalStatusCode,
+            t.approval_code approvalCode,
+            t.create_time createTime,
+            t.approval_time approvalTime,
+            s4.user_name createBy,
+            s2.approval_time blueApprovalTime,
+            s2.amount blueAmount,
+            s2.invoice_subject blueInvoiceSubject,
+            s2.invoice_title blueInvoiceTitle
+        FROM red_invoice_approval t
+        LEFT JOIN red_invoice_blue_invoice_relation s1 ON t.id = s1.red_invoice_id
+        LEFT JOIN invoice_approval s2 ON s1.blue_invoice_id = s2.id
+        LEFT JOIN customer_info s3 ON t.cust_id = s3.id
+        LEFT JOIN sys_user s4 ON t.create_by = s4.id
+        WHERE t.id = #{id}
+    </select>
+
+    <select id="queryRelationBlueInvoice" resultType="com.semple.manager.base.vo.resp.QueryRelationBlueInvoiceRespVo">
+        SELECT t.id,t.create_time applicationTime, t.amount, t.blue_invoice_number, temp.remaining_red_invoice_amount,t.invoice_subject, t.invoice_title, temp.remaining_red_invoice_count FROM invoice_approval t
+        LEFT JOIN (
+            SELECT blue.id, blue.amount - IFNULL(SUM(red.amount),0) remaining_red_invoice_amount, COUNT(relation.red_invoice_id) remaining_red_invoice_count  FROM invoice_approval blue
+                                                                                                                                                                       LEFT JOIN red_invoice_blue_invoice_relation relation ON blue.id = relation.blue_invoice_id and relation.deleted=1
+                                                                                                                                                                       LEFT JOIN red_invoice_approval red ON relation.red_invoice_id = red.id and red.deleted = 1 and red.approval_status_code in ('APPROVED_APPROVAL','PENDING_APPROVAL') group by blue.id
+        ) temp ON t.id = temp.id
+            ${ew.customSqlSegment}
+    </select>
+
+    <select id="queryRelationBlueInvoiceCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM invoice_approval t
+                                 LEFT JOIN (
+            SELECT blue.id, blue.amount - IFNULL(SUM(red.amount),0) remaining_red_invoice_amount, COUNT(relation.red_invoice_id) remaining_red_invoice_count  FROM invoice_approval blue
+                                                                                                                                                                       LEFT JOIN red_invoice_blue_invoice_relation relation ON blue.id = relation.blue_invoice_id and relation.deleted=1
+                                                                                                                                                                       LEFT JOIN red_invoice_approval red ON relation.red_invoice_id = red.id and red.deleted = 1 and red.approval_status_code in ('APPROVED_APPROVAL','PENDING_APPROVAL') group by blue.id
+        ) temp ON t.id = temp.id
+            ${ew.customSqlSegment}
+    </select>
+    <select id="queryBlueInvoiceIdByRedInvoiceId" resultType="java.lang.Long">
+        SELECT ia.id FROM red_invoice_approval ria
+                              LEFT JOIN red_invoice_blue_invoice_relation ribir ON ribir.red_invoice_id=ria.id and ribir.deleted=1
+                              LEFT JOIN customer_pay_invoice_relation cpir ON cpir.invoice_id = ribir.blue_invoice_id and ria.deleted=1
+                              LEFT JOIN invoice_approval ia ON ia.id = ribir.blue_invoice_id and ia.deleted=1
+        WHERE ria.deleted=1 and ria.id=#{id} and ia.apply_type=2 and cpir.id is null  and ria.amount=ia.amount
+    </select>
+</mapper>

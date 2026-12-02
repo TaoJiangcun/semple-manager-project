@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.tx.TxIllegalComplaintMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.tx.QueryTxIllegalComplaintRespVo">
+        SELECT
+            t.id,
+            t.cust_id,
+            ci.cust_name,
+            su.user_name responsName,
+            sd.dept_name deptName,
+            t.illegal_order_id,
+            t.advertiser_account_id,
+            t.advertiser_name,
+            t.action_type,
+            t.illegal_time,
+            t.illegal_level,
+            t.illegal_reason,
+            t.complaint_status,
+            t.reject_reason,
+            t.reject_evidence_list
+        FROM tx_illegal_complaint t
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN sys_user su ON su.id=ci.respons_id
+        LEFT JOIN sys_dept sd ON sd.id = su.dept_id
+        WHERE t.deleted=1
+        <if test="advertiserName != null and advertiserName != ''">
+            AND t.advertiser_name LIKE CONCAT('%',#{advertiserName},'%')
+        </if>
+        <if test="advertiserName != null and advertiserName != ''">
+            AND t.advertiser_account_id LIKE CONCAT('%',#{advertiserName},'%')
+        </if>
+        <if test="illegalOrderId != null and illegalOrderId != ''">
+            AND t.illegal_order_id LIKE CONCAT('%',#{illegalOrderId},'%')
+        </if>
+        <if test="illegalTime != null">
+            AND DATE(t.illegal_time)=#{illegalTime}
+        </if>
+        <if test="complaintStatus != null and complaintStatus != ''">
+            AND t.complaint_status = #{complaintStatus}
+        </if>
+        <if test="custId != null and custId != ''">
+            AND t.cust_id = #{custId}
+        </if>
+        <if test="responsId != null and responsId != ''">
+            AND ci.respons_id = #{responsId}
+        </if>
+        ORDER BY t.illegal_time DESC
+    </select>
+</mapper>

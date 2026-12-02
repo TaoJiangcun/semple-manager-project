@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.VideoMaterialAuditTaskMapper">
+
+
+
+    <select id="queryAuditTaskList" resultType="com.semple.manager.base.vo.resp.MaterialAuditTaskRespVo">
+        SELECT
+            task.id,
+            task.video_id as videoId,
+            task.object_id as objectId,
+            task.video_url as videoUrl,
+            task.url as url,
+            task.video_name as videoName,
+            task.poster_url as posterUrl,
+            task.advertiser_subject as advertiserSubject,
+            task.advertiser_id as advertiserId,
+            task.audit_status as auditStatus,
+            t.acct_type_class_name as platform,
+            task.reason_text as reasonText,
+            u.user_name as operator,
+            task.acct_type_id as acctTypeId,
+            task.agent_id  as agentId,
+            DATE_FORMAT(task.create_time, '%Y-%m-%d %H:%i:%S') as operateTime
+        FROM  video_material_audit_task as task left join sys_user as u on(task.create_by = u.id)
+                                                left join (select  acct.id,clazz.acct_type_class_name from acct_type_info as acct
+                                                                                                       inner join acct_type_class_info as clazz on (acct.acct_class_type_id = clazz.id)) as t on (t.id = task.acct_type_id)
+        WHERE task.deleted = 1 and task.corporate_id = #{corporateId}
+        <if test="videoId != null and videoId !=''">
+            and task.audit_file_id = #{videoId}
+        </if>
+        order by task.create_time desc
+    </select>
+
+
+
+    <select id="getAuditTaskList" resultType="com.semple.manager.base.vo.resp.MaterialAuditTaskRespVo">
+        SELECT
+            task.id,
+            task.video_id as videoId,
+            task.object_id as objectId,
+            task.video_name as videoName,
+            task.video_url as videoUrl,
+            task.url as url,
+            task.poster_url as posterUrl,
+            task.advertiser_subject as advertiserSubject,
+            task.advertiser_id as advertiserId,
+            task.audit_status as auditStatus,
+            t.acct_type_class_name as platform,
+            task.reason_text as reasonText,
+            u.user_name as operator,
+            task.acct_type_id as acctTypeId,
+            task.agent_id  as agentId,
+            DATE_FORMAT(task.create_time, '%Y-%m-%d %H:%i:%S') as operateTime
+        FROM  video_material_audit_task as task left join sys_user as u on(task.create_by = u.id)
+                                                left join (select  acct.id,clazz.acct_type_class_name from acct_type_info as acct
+                                                                                                               inner join acct_type_class_info as clazz on (acct.acct_class_type_id = clazz.id)) as t on (t.id = task.acct_type_id)
+        WHERE task.deleted = 1 and task.video_id = #{videoId}
+    </select>
+
+
+    <update id="batchUpdate">
+           <foreach collection="list" item="item" index="index" separator=";" close="">
+               update video_material_audit_task set audit_status = #{item.auditStatus} , reason_text = #{item.reasonText} where id = #{item.id}
+           </foreach>
+    </update>
+</mapper>

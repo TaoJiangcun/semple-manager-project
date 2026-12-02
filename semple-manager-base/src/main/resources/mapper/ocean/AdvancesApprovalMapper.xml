@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.AdvancesApprovalMapper">
+
+    <select id="findAdvancesApprovalPage" resultType="com.semple.manager.base.vo.resp.QueryAdvancesApprovalRespVo">
+        SELECT
+            t.id id,
+            t.applicant_id applicantId,
+            t.effective_type,
+            t.effective_time,
+            user.user_name applicantName,
+            t.cust_id custId,
+            cust.cust_name custName,
+            t.reserve_acct_id reserveAcctId,
+            if(reserveAcct.deleted = 1,reserveAcct.`NAME`,concat(reserveAcct.`NAME`,'（已删除）')) reserveAcctName,
+            t.advances_type advancesType,
+            t.amount amount,
+            t.return_time_type returnTimeType,
+            t.return_time returnTime,
+            t.files files,
+            t.cust_liaison custLiaison,
+            t.phone_number phoneNumber,
+            t.approval_code approvalCode,
+            t.approval_status_code approvalStatusCode,
+            approvalStatus.dict_item_name approvalStatusDesc,
+            t.collection_type collectionType,
+            t.next_task_time nextTaskTime,
+            t.expected_payment_time,
+            t.no_advance_type,
+            t.no_advance_time,
+            t.remark,
+            t.company_name companyName,
+            t.create_time createTime
+        FROM advances_approval t
+                 LEFT JOIN customer_info cust ON cust.id = t.cust_id
+                 LEFT JOIN customer_reserve_acct reserveAcct ON reserveAcct.id = t.reserve_acct_id
+                 LEFT JOIN sys_user user ON user.id = t.applicant_id
+                LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_item_value = t.approval_status_code AND approvalStatus.dict_type_code='APPROVAL_STATUS'
+
+        ${ew.customSqlSegment}
+
+    </select>
+    <select id="findByCustId" resultType="com.semple.manager.base.vo.resp.QueryAdvancesApprovalRespVo">
+        SELECT
+            t.id id,
+            t.applicant_id applicantId,
+            user.user_name applicantName,
+            t.cust_id custId,
+            cust.cust_name custName,
+            t.reserve_acct_id reserveAcctId,
+            reserveAcct.name reserveAcctName,
+            t.advances_type advancesType,
+            t.amount amount,
+            t.return_time_type returnTimeType,
+            t.return_time returnTime,
+            t.files files,
+            t.cust_liaison custLiaison,
+            t.phone_number phoneNumber,
+            t.approval_code approvalCode,
+            t.approval_status_code approvalStatusCode,
+            t.advances_status advancesStatus,
+            approvalStatus.dict_item_name approvalStatusDesc,
+            t.collection_type collectionType,
+            t.expected_payment_time,
+            t.no_advance_type,
+            t.no_advance_time,
+            t.start_time startTime,
+            t.company_name companyName,
+            t.create_time createTime
+        FROM advances_approval t
+            LEFT JOIN customer_info cust ON cust.id = t.cust_id
+            LEFT JOIN customer_reserve_acct reserveAcct ON reserveAcct.id = t.reserve_acct_id
+            LEFT JOIN sys_user user ON user.id = t.applicant_id
+            LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_item_value = t.approval_status_code AND approvalStatus.dict_type_code='APPROVAL_STATUS'
+        WHERE t.cust_id = #{custId} AND t.advances_status in (1,2) ORDER BY t.create_time ASC limit 1
+    </select>
+    <select id="findAdvancesInfoPage" resultType="com.semple.manager.base.vo.resp.QueryAdvancesInfoRespVo">
+        SELECT
+            t.id id,
+            t.applicant_id applicantId,
+            user.user_name applicantName,
+            t.effective_type,
+            t.effective_time,
+            t.cust_id custId,
+            cust.cust_name custName,
+            cust.tags tagStr,
+            respons.user_name responsName,
+            dept.dept_name deptName,
+            t.reserve_acct_id reserveAcctId,
+            if(reserveAcct.deleted = 1,reserveAcct.`NAME`,concat(reserveAcct.`NAME`,'（已删除）')) reserveAcctName,
+            t.advances_type advancesType,
+            t.amount amount,
+            t.return_time_type returnTimeType,
+            t.return_time returnTime,
+            t.files files,
+            t.cust_liaison custLiaison,
+            t.phone_number phoneNumber,
+            t.advances_status advancesStatus,
+            t.next_task_time nextTaskTime,
+            t.collection_type collectionType,
+            t.expected_payment_time,
+            t.no_advance_type,
+            t.no_advance_time,
+            t.company_name companyName,
+            t.start_time startTime,
+            t.create_time createTime
+        FROM advances_approval t
+        LEFT JOIN customer_info cust ON cust.id = t.cust_id
+        LEFT JOIN customer_reserve_acct reserveAcct ON reserveAcct.id = t.reserve_acct_id
+        LEFT JOIN sys_user user ON user.id = t.applicant_id
+        LEFT JOIN sys_user respons ON respons.id = cust.respons_id
+        LEFT JOIN sys_dept dept ON dept.id = respons.dept_id
+        ${ew.customSqlSegment}
+    </select>
+    <select id="queryAdvancesAmount" resultType="java.math.BigDecimal">
+        SELECT
+        COALESCE(SUM(amount),0)
+        FROM advances_approval t
+        INNER JOIN customer_info cust ON cust.id = t.cust_id
+        WHERE t.deleted=1 and t.amount&lt;100000000 and t.approval_status_code='APPROVED_APPROVAL'
+        <if test="param.advancesStatus == null">
+            and t.advances_status in (1, 2)
+        </if>
+        <if test="param.advancesStatus != null">
+            and t.advances_status = #{param.advancesStatus}
+        </if>
+        <if test="param.custId != null">
+            and t.cust_id = #{param.custId}
+        </if>
+        <if test="param.custTag != null">
+            and JSON_CONTAINS(cust.tags, CONCAT('"',#{param.custTag},'"'))
+        </if>
+        <if test="param.corporateId != null">
+            and cust.corporate_id = #{param.corporateId}
+        </if>
+    </select>
+    <select id="findSumTotalUsedAmount" resultType="java.math.BigDecimal">
+        SELECT
+            SUM(used_amount)
+        FROM advances_approval t
+        WHERE t.advances_status IN (1,2)
+    </select>
+    <select id="queryAdvancesUsedAmount" resultType="java.math.BigDecimal">
+        SELECT
+        COALESCE(SUM(cra.used_advances_amount),0)
+        FROM advances_approval t INNER JOIN customer_reserve_acct cra ON cra.cust_id=t.cust_id
+        INNER JOIN customer_info cust ON cust.id = t.cust_id
+        WHERE t.deleted=1 and t.approval_status_code='APPROVED_APPROVAL'
+        <if test="isUnlimited==false">
+            and t.amount&lt;100000000
+        </if>
+        <if test="param.advancesStatus == null">
+            and t.advances_status in (1, 2)
+        </if>
+        <if test="param.advancesStatus != null">
+            and t.advances_status = #{param.advancesStatus}
+        </if>
+        <if test="param.custId != null">
+            and t.cust_id = #{param.custId}
+        </if>
+        <if test="param.custTag != null">
+            and JSON_CONTAINS(cust.tags,CONCAT('"',#{param.custTag},'"'))
+        </if>
+        <if test="param.corporateId != null">
+            and cust.corporate_id = #{param.corporateId}
+        </if>
+    </select>
+    <select id="queryAdvancesInfoDataDetailPage" resultType="com.semple.manager.base.vo.resp.QueryAdvancesInfoDataDetailRespVo">
+        SELECT
+            t.id,
+            t.cust_id,
+            ci.cust_name,ci.tags tagStr,
+            ci.respons_id,
+            ci.business_id,
+            t.advances_status advancesStatus,
+            t.amount FROM advances_approval t INNER JOIN customer_info ci ON ci.id=t.cust_id
+        where t.deleted=1 and t.approval_status_code='APPROVED_APPROVAL'
+        <if test="param.advancesStatus == null">
+            and t.advances_status in (1, 2)
+        </if>
+        <if test="param.advancesStatus != null">
+            and t.advances_status = #{param.advancesStatus}
+        </if>
+        <if test="param.custId != null and param.custId != ''">
+            and t.cust_id = #{param.custId}
+        </if>
+        <if test="param.custTag != null ">
+            and JSON_CONTAINS(ci.tags, CONCAT('"',#{param.custTag},'"'))
+        </if>
+        <if test="param.corporateId != null">
+            and ci.corporate_id = #{param.corporateId}
+        </if>
+        order by t.id desc
+    </select>
+</mapper>

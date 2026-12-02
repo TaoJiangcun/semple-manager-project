@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.tx.TxAccountViolationDetailsMapper">
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.tx.QueryTxAccountViolationDetailsRespVo">
+        SELECT
+            t.id,
+            t.order_id,
+            t.uid,
+            t.company_name,
+            t.cust_id,
+            ci.cust_name,
+            su.user_name responsName,
+            sd.dept_name,
+            t.tid,
+            t.dcid,
+            t.illegal_time,
+            t.new_illegal_obj,
+            t.action_type,
+            t.punish_ratio,
+            t.punish_money,
+            t.deduct_id,
+            t.deduct_money,
+            t.push_time,
+            t.level,
+            t.reason,
+            t.illegal_scene,
+            t.certificate_list
+        FROM tx_account_violation_details t
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN sys_user su ON su.id=ci.respons_id
+        LEFT JOIN sys_dept sd ON sd.id = su.dept_id
+        WHERE t.deleted=1
+        <if test="companyName != null and companyName != ''">
+            AND t.company_name LIKE CONCAT('%',#{companyName},'%')
+        </if>
+        <if test="companyName != null and companyName != ''">
+            AND t.uid LIKE CONCAT('%',#{companyName},'%')
+        </if>
+        <if test="orderId != null and orderId != ''">
+            AND t.order_id LIKE CONCAT('%',#{orderId},'%')
+        </if>
+        <if test="illegalTime != null">
+            AND t.illegal_time = #{illegalTime}
+        </if>
+        <if test="pushTime != null">
+            AND DATE(t.push_time)=#{pushTime}
+        </if>
+        <if test="custId != null and custId != ''">
+            AND t.cust_id = #{custId}
+        </if>
+        <if test="responsId != null and responsId != ''">
+            AND ci.respons_id = #{responsId}
+        </if>
+        ORDER BY t.push_time DESC
+    </select>
+</mapper>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.WalletSecondTransRecordMapper">
+
+    <select id="queryByWalletId" resultType="com.semple.manager.base.vo.resp.GetWalletRechargeRespVo">
+        select
+            d.id,
+            t.id tranRecordId,
+            d.cust_id as custId,
+            d.agent_id as agentId,
+            d.agent_name as agentName,
+            t.tran_voucher as tranVoucher,
+            d.amount as amount,
+            d.rebate_amount as rebateAmount,
+            d.customer_reserve_id as customerReserveId,
+            (select c.name FROM `customer_reserve_acct` AS c where c.id =  d.customer_reserve_id and c.`deleted` = 1) as customerReserveName,
+            d.rebate_policy as rebatePolicy,
+            d.rebate_type_name as  rebateTypeName,
+            t.tran_time as tranTime,
+            ifnull((select sum(pd.amount) from wallet_second_trans_record_detail as pd where pd.deleted = 1 and pd.tran_out_id = CONCAT(d.id, '') and pd.wallet_id  = #{tranInWalletId}),0) as refundAmount
+        from wallet_second_trans_record_detail as d
+                 left join wallet_second_trans_record as t on (d.tran_id  = CONCAT(t.id, ''))
+        where d.wallet_id  = #{tranInWalletId}
+          and d.amount > IFNULL((
+                                    SELECT SUM(pd.amount)
+                                    FROM wallet_second_trans_record_detail AS pd
+                                    WHERE pd.deleted = 1 and pd.tran_out_id = CONCAT(d.id, '') AND pd.wallet_id  = #{tranInWalletId}
+                                ), 0)
+          and d.customer_reserve_id = (
+            SELECT d2.customer_reserve_id
+            FROM wallet_second_trans_record_detail AS d2
+                     LEFT JOIN wallet_second_trans_record AS t2 ON (d2.tran_id = CONCAT(t2.id, ''))
+            WHERE
+                d2.wallet_id  = #{tranInWalletId}
+              AND d2.tran_type = 1
+              AND d2.deleted = 1
+              AND d2.amount > IFNULL((
+                                         SELECT SUM(pd2.amount)
+                                         FROM wallet_second_trans_record_detail AS pd2
+                                         WHERE pd2.deleted = 1 and pd2.tran_out_id = CONCAT(d2.id, '') AND pd2.wallet_id  = #{tranInWalletId}
+                                     ), 0)
+            ORDER BY d2.tran_time DESC
+            LIMIT 1
+            )
+          and d.tran_type = 1 and  d.deleted = 1
+        order by d.tran_time desc
+    </select>
+
+    <select id="supplementPage" resultType="com.semple.manager.base.vo.resp.xhs.EnterXhsOrderTransferRecordRespVo">
+        select
+        t.id,
+        t.tran_time transactionTime,
+        t.tran_type type,
+        t.`tran_wallet_id` AS advertiserId,
+        t.`tran_wallet_name` AS advertiserName,
+        t.amount,
+        t.rebate_amount paymentAmount,
+        t.cust_id,
+        xci.cust_name custName,
+        sy.user_name responName,
+        sd.dept_name responseDept,
+        t.tran_voucher payVoucher,
+        t.order_type orderType,
+        t.tran_status tranStatus,
+        t.change_reserve changeReserve,
+        t.reason
+        from wallet_second_trans_record t
+        left join customer_info xci on t.cust_id = xci.id
+        left join sys_user sy on xci.respons_id = sy.id
+        left join sys_dept sd on sy.dept_id = sd.id
+        where t.`deleted` = 1
+        <if test="param != null">
+            <if test="param.agentId != null">
+                AND t.`agent_id` =#{param.agentId}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and t.cust_id = #{param.custId}
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and t.tran_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.tranInfo != null and param.tranInfo != ''">
+                and (t.tran_wallet_id like concat('%',#{param.tranInfo},'%')
+                or t.tran_wallet_name like concat('%',#{param.tranInfo},'%'))
+            </if>
+            <if test="param.corporateId != null">
+                AND xci.`corporate_id` =#{param.corporateId}
+            </if>
+            <if test="param.id != null">
+                AND t.`id` like concat('%',#{param.id},'%')
+            </if>
+        </if>
+        order by t.tran_time desc
+    </select>
+
+</mapper>

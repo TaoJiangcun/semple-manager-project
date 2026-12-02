@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.report.mapper.xhs.XhsReportDarkSpotAssessmentMapper">
+
+    <select id="queryLastDate" resultType="java.lang.String">
+        select max(date_str)
+        from xhs_report_dark_spot_assessment
+    </select>
+
+    <select id="listRecord" resultType="com.semple.manager.report.bean.xhs.XhsReportDarkSpotAssessment">
+        select *
+        from xhs_report_dark_spot_assessment
+        where date_str = #{dateStr}
+    </select>
+</mapper>

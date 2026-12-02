@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustomerRefundCashApprovalMapper">
+    <select id="queryAprovalPage" resultType="com.semple.manager.base.vo.resp.QueryCustomerRefundCashApprovalRespVo">
+        SELECT
+            t.id id,
+            t.applicant_id applicantId,
+            user.user_name applicantName,
+            t.cust_id custId,
+            cust.cust_name custName,
+            cust.tags tagStr,
+            t.pay_bank_no payBankNo,
+            t.pay_bank_name payBankName,
+            t.pay_opening_bank payOpeningBank,
+            t.pay_business_type payBusinessType,
+            t.recipient_bank_no recipientBankNo,
+            t.recipient_bank_name recipientBankName,
+            t.recipient_name recipientName,
+            t.recipient_business_type recipientBusinessType,
+            t.amount amount,
+            t.reason reason,
+            t.files files,
+            t.approval_code approvalCode,
+            t.approval_status_code approvalStatusCode,
+            approvalStatus.dict_item_name approvalStatusDesc,
+            t.create_time createTime,
+            t.reserve_acct_id reserveAcctId
+        FROM customer_refund_cash_approval t
+        LEFT JOIN customer_info cust ON cust.id = t.cust_id
+        LEFT JOIN sys_user user ON user.id = t.applicant_id
+        LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_type_code = 'APPROVAL_STATUS' AND approvalStatus.dict_item_value=t.approval_code
+        ${ew.customSqlSegment}
+    </select>
+    <select id="queryPage" resultType="com.semple.manager.base.vo.resp.QueryCustomerRefundCashRespVo">
+        SELECT
+            t.id id,
+            t.cust_id custId,
+            cust.cust_name custName,
+            responsUser.user_name responsName,
+            dept.dept_name responsDept,
+            t.pay_bank_no payBankNo,
+            t.pay_bank_name payBankName,
+            t.pay_opening_bank payOpeningBank,
+            t.pay_business_type payBusinessType,
+            t.recipient_bank_no recipientBankNo,
+            t.recipient_bank_name recipientBankName,
+            t.recipient_name recipientName,
+            t.recipient_business_type recipientBusinessType,
+            t.amount amount,
+            t.reason reason,
+            t.files files,
+            t.approval_time approvalTime
+        FROM customer_refund_cash_approval t
+        LEFT JOIN customer_info cust ON cust.id = t.cust_id
+        LEFT JOIN sys_user responsUser ON responsUser.id = cust.respons_id
+        LEFT JOIN sys_dept dept ON dept.id = responsUser.dept_id
+        LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_type_code = 'APPROVAL_STATUS' AND approvalStatus.dict_item_value=t.approval_code
+        ${ew.customSqlSegment}
+    </select>
+    <select id="exportRecord" resultType="com.semple.manager.base.bean.vo.ExportCustomerRefundCashRecordVo">
+        SELECT
+            t.id id,
+            t.cust_id custId,
+            cust.cust_name custName,
+            responsUser.user_name responsName,
+            dept.dept_name responsDept,
+            t.pay_bank_no payBankNo,
+            t.pay_bank_name payBankName,
+            t.pay_opening_bank payOpeningBank,
+            payBusiness.dict_item_name payBusinessType,
+            t.recipient_bank_no recipientBankNo,
+            t.recipient_bank_name recipientBankName,
+            t.recipient_name recipientName,
+            recipientBusiness.dict_item_name recipientBusinessType,
+            t.amount amount,
+            t.reason reason
+        FROM customer_refund_cash_approval t
+        LEFT JOIN customer_info cust ON cust.id = t.cust_id
+        LEFT JOIN sys_user responsUser ON responsUser.id = cust.respons_id
+        LEFT JOIN sys_dept dept ON dept.id = responsUser.dept_id
+        LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_type_code = 'APPROVAL_STATUS' AND approvalStatus.dict_item_value=t.approval_code
+        LEFT JOIN sys_dict_item payBusiness ON payBusiness.dict_type_code = 'BUSINESS_TYPE' AND payBusiness.dict_item_value = t.pay_business_type
+        LEFT JOIN sys_dict_item recipientBusiness ON recipientBusiness.dict_type_code = 'BUSINESS_TYPE' AND recipientBusiness.dict_item_value = t.recipient_business_type
+    </select>
+
+
+    <select id="queryInvoiceRefundList" parameterType="String" resultType="com.semple.manager.base.vo.resp.InvoicePayRecordRespVo" >
+        select
+            a.id,
+            r.pay_record_id payRecordId,
+            date_format(r.create_time,'%Y-%m-%d %H:%i:%s') as dateTime,
+            r.amount as amount,
+            a.pay_bank_name as compnayEntituyName,
+            a.pay_bank_no as  companyEntityNo,
+            a.recipient_name  as custEntityName,
+            a.recipient_bank_no as custEntityNo,
+            '退现金' as dataType,
+            null as applyType,
+            a.approval_code as approvalCode
+        from customer_refund_cash_approval as a inner join  customer_pay_refund_relation as r on(a.id = r.refund_record_id)
+        where
+            a.deleted = 1 and r.amount <![CDATA[>]]>0
+            and r.pay_record_id in
+            <foreach collection="payRecordIds" item="payRecordId" index="index" open="(" close=")" separator=",">
+                #{payRecordId}
+            </foreach>
+            and r.deleted = 1
+            <if test="invoiceTime != null">
+                and r.create_time <![CDATA[<]]> #{invoiceTime}
+            </if>
+    </select>
+    <select id="sumAmount" resultType="java.math.BigDecimal">
+        SELECT
+            COALESCE(SUM(t.amount),0)
+        FROM customer_refund_cash_approval t
+        LEFT JOIN customer_info cust ON cust.id = t.cust_id
+        WHERE t.deleted=1
+          <if test="param.corporateId != null">
+            AND cust.corporate_id=#{param.corporateId}
+          </if>
+          <if test="param.custId != null and param.custId!=''">
+            AND t.cust_id=#{param.custId}
+          </if>
+          <if test="param.payAcctId != null">
+            AND t.pay_account_id= #{param.payAcctId}
+          </if>
+          <if test="param.recipientAcctId != null">
+            AND t.recipient_account_id= #{param.recipientAcctId}
+          </if>
+          <if test="param.approvalStatusCode != null and param.approvalStatusCode != ''">
+            AND t.approval_status_code= #{param.approvalStatusCode}
+          </if>
+          <if test="param.amount != null">
+            AND t.amount = #{param.amount}
+          </if>
+          <if test="param.custTag != null">
+            AND JSON_CONTAINS(cust.tags, CONCAT('"',#{param.custTag},'"'))
+          </if>
+    </select>
+</mapper>

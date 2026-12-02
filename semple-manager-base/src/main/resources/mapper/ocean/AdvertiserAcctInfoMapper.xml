@@ -1,0 +1,880 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AdvertiserAcctInfoMapper">
+
+
+    <select id="queryAllAdv" resultType="com.semple.manager.base.vo.req.QueryAllAdvAcctReqVo">
+        select
+        ad.advertiser_name as advertiserName,
+        ad.advertiser_id as advertiserId
+        from advertiser_acct_info as ad
+        inner join customer_info as c on (ad.cust_id = c.`id`)
+        where ad.deleted = 1 and c.`deleted` = 1
+        <if test="platformId != null and platformId != ''">
+            and plaftorm_id = #{platformId}
+        </if>
+        <if test="agents != null and agents.size() > 0">
+            AND ad.`agent_id` IN
+            <foreach collection="agents" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        <if test="custId != null and custId != ''">
+            AND ad.cust_id = #{custId}
+        </if>
+    </select>
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryAdvAcctRespVo"
+            parameterType="com.semple.manager.base.vo.req.QueryAdvAcctReqVo">
+        SELECT
+        t.id,
+        t.cust_id custId,
+        cust.cust_name custName,
+        cust.respons_id responsId,
+        t.advertiser_name advertiserName,
+        t.advertiser_id advertiserId,
+        t.advertiser_subject advertiserSubject,
+        t.agent_id agentId,
+        agentInfo.agent_name agentName,
+        agentType.dict_item_name agentTypeDesc,
+        t.acct_type_id acctTypeId,
+        acctType.acct_type_name acctTypeName,
+        t.system_tag_id systemTagId,
+        systemTagInfo.system_tag_name systemTagName,
+        t.first_industry_id firstIndustryId,
+        t.second_industry_id secondIndustryId,
+        t.distribution_mode_id distributionModeId,
+        distributionMode.distribution_mode_name distributionModeName,
+        t.acct_status acctStatus,
+        t.create_by createId,
+        DATE_FORMAT(t.create_time, '%Y-%m-%d %H:%i' ) createTime
+        FROM advertiser_acct_info t
+        INNER JOIN customer_info cust ON cust.id = t.cust_id
+        LEFT JOIN agent_info agentInfo ON agentInfo.id = t.agent_id
+        LEFT JOIN sys_dict_item agentType ON agentType.dict_type_code='AGENT_TYPE' and
+        agentType.dict_item_value=agentInfo.agent_type and agentType.deleted=1
+        LEFT JOIN acct_type_info acctType ON acctType.id = t.acct_type_id
+        LEFT JOIN distribution_mode distributionMode ON distributionMode.id = t.distribution_mode_id
+        LEFT JOIN system_tag_info systemTagInfo ON systemTagInfo.id = t.system_tag_id
+        where t.`deleted` = 1 and cust.`deleted` = 1
+        <if test="queryAdvAcctReqVo.plaftormId != null and queryAdvAcctReqVo.plaftormId != ''">
+            and t.plaftorm_id = #{queryAdvAcctReqVo.plaftormId}
+        </if>
+        <if test="queryAdvAcctReqVo.corporateId != null">
+            and agentInfo.corporate_id = #{queryAdvAcctReqVo.corporateId}
+        </if>
+        <if test="queryAdvAcctReqVo.filterParam != null and queryAdvAcctReqVo.filterParam != ''">
+            and (t.advertiser_id like concat ('%',#{queryAdvAcctReqVo.filterParam} ,'%')
+            or t.advertiser_name like concat ('%',#{queryAdvAcctReqVo.filterParam} ,'%')
+            or t.advertiser_subject like concat ('%',#{queryAdvAcctReqVo.filterParam} ,'%'))
+        </if>
+        <if test="queryAdvAcctReqVo.advertiserId != null">
+            and t.`advertiser_id` = #{queryAdvAcctReqVo.advertiserId}
+        </if>
+        <if test="queryAdvAcctReqVo.custId != null and queryAdvAcctReqVo.custId != ''">
+            and t.cust_id = #{queryAdvAcctReqVo.custId}
+        </if>
+        <if test="queryAdvAcctReqVo.acctTypeId != null">
+            and t.acct_type_id = #{queryAdvAcctReqVo.acctTypeId}
+        </if>
+        <if test="queryAdvAcctReqVo.systemTagId != null">
+            and t.system_tag_id = #{queryAdvAcctReqVo.systemTagId}
+        </if>
+        <if test="queryAdvAcctReqVo.agents != null and queryAdvAcctReqVo.agents.size() > 0">
+            AND t.`agent_id` IN
+            <foreach collection="queryAdvAcctReqVo.agents" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        order by t.id desc
+    </select>
+
+    <select id="queryAdvCount"  resultType="int">
+        select count(*) from advertiser_acct_info as a
+        LEFT JOIN agent_info s1 on s1.id = a.agent_id
+        where a.deleted = 1
+        and s1.corporate_id = #{corporateId}
+        AND a.`advertiser_id` IN
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="queryApplyAdv" parameterType="java.lang.Long"
+            resultType="com.semple.manager.base.vo.resp.GetAdvAcctRespVo">
+        SELECT ad.`advertiser_id`,
+               (SELECT d.distribution_mode_name
+                FROM distribution_mode AS d
+                WHERE d.`id` = ad.`distribution_mode_id`)                                                    AS distributionModeName,
+               (SELECT i.industry_name
+                FROM ocean_industry_info AS i
+                WHERE i.`id` = ad.`first_industry_id`)                                                       AS firstIndustryName,
+               (SELECT i.industry_name
+                FROM ocean_industry_info AS i
+                WHERE i.`id` = ad.`second_industry_id`)                                                      AS secondIndustryName
+        FROM `advertiser_acct_info` AS ad
+                 LEFT JOIN `apply_advertiser` AS apply ON (ad.`advertiser_id` = apply.`advertiser_id`)
+        WHERE apply.`apply_id` = #{applyId}
+          AND apply.`deleted` = 1
+          and ad.`deleted` = 1
+    </select>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO advertiser_acct_info (
+        cust_id,
+        advertiser_name,
+        advertiser_subject,
+        advertiser_id,
+        plaftorm_id,
+        agent_id,
+        acct_type_id,
+        system_tag_id,
+        distribution_mode_id,
+        first_industry_id,
+        second_industry_id,
+        acct_status,
+        create_by
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.custId},
+            #{data.advertiserName},
+            #{data.advertiserSubject},
+            #{data.advertiserId},
+            #{data.plaftormId},
+            #{data.agentId},
+            #{data.acctTypeId},
+            #{data.systemTagId},
+            #{data.distributionModeId},
+            #{data.firstIndustryId},
+            #{data.secondIndustryId},
+            #{data.acctStatus},
+            #{data.createBy}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="queryByAdvId" resultType="com.semple.manager.base.vo.resp.GetAdvertiserInfoRespVo"
+            parameterType="java.lang.Long">
+        SELECT
+        adv.`cust_id` as custId,
+        adv.`advertiser_name` as advertiserName,
+        adv.`advertiser_subject` as advertiserSubject,
+        adv.`advertiser_id` as advertiserId,
+        adv.`plaftorm_id` as plaftormId,
+        (SELECT p.platform_name FROM `platform_info` AS p WHERE p.`id` = adv.`plaftorm_id` AND p.`deleted` = 1) AS
+        platformName,
+        adv.`agent_id` as agentId,
+        s1.agent_name AS agentName,
+        s1.agent_type  AS agentType,
+        (select u.open_user_id from `sys_user` AS u where u.`id` =s1.respon_id) as agentResponId,
+        adv.`acct_type_id` as acctTypeId,
+        (SELECT t.acct_type_class_name FROM acct_type_class_info AS t where t.id = a.acct_class_type_id) AS
+        acctTypeClassName,
+        a.`acct_type_name` AS acctTypeName,
+        a.`fixed_acct_id` AS fixedAcctId,
+        a.`fixed_acct_name` AS fixedAcctName,
+        a.`acct_id` AS acctId,
+        adv.`system_tag_id` as systemTagId,
+        (SELECT s.system_tag_name FROM `system_tag_info` AS s WHERE s.`id` = adv.system_tag_id AND s.`deleted` = 1) AS
+        systemTagName,
+        adv.`distribution_mode_id` as distributionModeId,
+        adv.`first_industry_id` as firstIndustryId,
+        adv.`second_industry_id` as secondIndustryId,
+        adv.`acct_status` as acctStatus
+        FROM `advertiser_acct_info` AS adv
+            left join acct_type_info as a on (a. id = adv.`acct_type_id`)
+            LEFT JOIN agent_info s1 on s1.id = adv.agent_id
+        WHERE adv.`deleted` = 1 and a.deleted = 1 AND s1.corporate_id = #{corporateId} and adv.`advertiser_id` in
+        <foreach item="id" collection="advertiserIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+
+    <select id="queryByAdvertiserId" resultType="com.semple.manager.base.vo.resp.AdvertiserInfoRespVo"
+            parameterType="java.lang.Long">
+        SELECT
+        adv.id as id,
+        adv.`cust_id` as custId,
+        adv.`advertiser_name` as advertiserName,
+        adv.`advertiser_subject` as advertiserSubject,
+        adv.`advertiser_id` as advertiserId,
+        adv.`plaftorm_id` as plaftormId,
+        (SELECT p.platform_name FROM `platform_info` AS p WHERE p.`id` = adv.`plaftorm_id` AND p.`deleted` = 1) AS
+        platformName,
+        adv.`agent_id` as agentId,
+        (SELECT a.agent_name FROM agent_info AS a WHERE a.`id` = adv.`agent_id`) AS agentName,
+        (SELECT a.agent_type FROM agent_info AS a WHERE a.`id` = adv.`agent_id`) AS agentType,
+        adv.`acct_type_id` as acctTypeId,
+        (SELECT t.acct_type_class_name FROM acct_type_class_info AS t where t.id = a.acct_class_type_id) AS
+        acctTypeClassName,
+        a.`acct_type_name` AS acctTypeName,
+        a.`fixed_acct_id` AS fixedAcctId,
+        a.`fixed_acct_name` AS fixedAcctName,
+        a.`acct_id` AS acctId,
+        adv.`system_tag_id` as systemTagId,
+        (SELECT s.system_tag_name FROM `system_tag_info` AS s WHERE s.`id` = adv.system_tag_id AND s.`deleted` = 1) AS
+        systemTagName,
+        adv.`distribution_mode_id` as distributionModeId,
+        adv.`first_industry_id` as firstIndustryId,
+        adv.`second_industry_id` as secondIndustryId,
+        adv.`acct_status` as acctStatus
+        FROM `advertiser_acct_info` AS adv
+        left join acct_type_info as a on (a. id = adv.`acct_type_id`)
+        LEFT JOIN agent_info s1 on s1.id = adv.agent_id
+        WHERE adv.`deleted` = 1 and a.deleted = 1 AND s1.corporate_id = #{corporateId} and adv.`advertiser_id` = #{advertiserId}
+    </select>
+    <select id="findDeleteRebateLinkAdvertiser" resultType="java.lang.Long">
+        SELECT t.id
+        FROM advertiser_acct_info t
+                 LEFT JOIN industry_class_rule_info ON t.first_industry_id = industry_class_rule_info.first_industry_id
+            AND t.second_industry_id = industry_class_rule_info.second_industry_id
+            AND t.distribution_mode_id = industry_class_rule_info.distribution_mode_id
+        WHERE industry_class_rule_info.industry_class_id = #{id}
+          AND t.deleted = 1
+    </select>
+    <select id="exportAdvAcct" resultType="com.semple.manager.base.bean.vo.ExportAdvertiserAcctInfoVo">
+        SELECT t.advertiser_name                                 advertiserName,
+               t.advertiser_id                                   advertiserId,
+               t.cust_id                                         custId,
+               cust.cust_name                                    custName,
+               respons.user_name                                 responsName,
+               responsDept.dept_name                             deptName,
+               t.advertiser_subject                              advertiserSubject,
+               t.agent_id                                        agentId,
+               agentInfo.agent_name                              agentName,
+               acctType.id                                       acctTypeId,
+               acctType.acct_type_name                           acctTypeName,
+               systemTagInfo.id                                  systemTagId,
+               systemTagInfo.system_tag_name                     systemTagName,
+               firstIndustry.id                                  firstIndustryId,
+               firstIndustry.industry_name                       firstIndustryName,
+               secondIndustry.id                                 secondIndustryId,
+               secondIndustry.industry_name                      secondIndustryName,
+               distributionMode.distribution_mode_name           distributionModeName,
+               CASE t.acct_status WHEN 1 THEN '启用' ELSE '禁用' END acctStatusStr,
+               createUser.user_name                              createBy,
+               DATE_FORMAT(t.create_time, '%Y-%m-%d %H:%i')      createTime
+        FROM advertiser_acct_info t
+                 LEFT JOIN customer_info cust ON cust.id = t.cust_id
+                 LEFT JOIN sys_user respons ON respons.id = cust.respons_id
+                 LEFT JOIN sys_dept responsDept ON responsDept.id = respons.dept_id
+                 LEFT JOIN agent_info agentInfo ON agentInfo.id = t.agent_id
+                 LEFT JOIN acct_type_info acctType ON acctType.id = t.acct_type_id
+                 LEFT JOIN ocean_industry_info firstIndustry ON firstIndustry.id = t.first_industry_id
+                 LEFT JOIN ocean_industry_info secondIndustry ON secondIndustry.id = t.second_industry_id
+                 LEFT JOIN distribution_mode distributionMode ON distributionMode.id = t.distribution_mode_id
+                 LEFT JOIN system_tag_info systemTagInfo ON systemTagInfo.id = t.system_tag_id
+                 LEFT JOIN sys_user createUser ON createUser.id = t.create_by
+            ${ew.customSqlSegment}
+    </select>
+    <select id="acctQuery" resultType="com.semple.manager.base.vo.resp.QueryAdvAcctRespVo">
+        SELECT ad.id,
+               ad.cust_id                                                                                             as custId,
+               c.`cust_name`                                                                                          AS custName,
+               (SELECT u.user_name FROM `sys_user` AS u WHERE u.id = c.`respons_id`)                                     responsName,
+               (SELECT d.`dept_name`
+                FROM `sys_user` AS u
+                         RIGHT JOIN
+                     `sys_dept` AS d ON (u.`dept_id` = d.`id`)
+                WHERE c.`id` = ad.cust_id
+                  and c.respons_id = u.`id`)                                                                          AS deptName,
+               ad.`advertiser_name`                                                                                   AS advertiserName,
+               ad.`advertiser_id`                                                                                     AS advertiserId,
+               ad.`advertiser_subject`                                                                                AS advertiserSubject,
+               ad.`agent_id`                                                                                          as agentId,
+               (SELECT a.agent_name FROM agent_info AS a WHERE a.`id` = ad.`agent_id`)                                AS agentName,
+               ad.acct_type_id                                                                                        as acctTypeId,
+               (SELECT i.acct_type_name
+                FROM `acct_type_info` AS i
+                WHERE i.`id` = ad.acct_type_id)                                                                       AS acctTypeName,
+               ad.system_tag_id                                                                                       as systemTagId,
+               (SELECT s.system_tag_name
+                FROM `system_tag_info` AS s
+                WHERE s.`id` = ad.system_tag_id)                                                                      AS systemTagName,
+               ad.`first_industry_id`                                                                                 as firstIndustryId,
+               (SELECT i.industry_name
+                FROM ocean_industry_info AS i
+                WHERE i.`id` = ad.`first_industry_id`)                                                                AS firstIndustryName,
+               ad.`second_industry_id`                                                                                as secondIndustryId,
+               (SELECT i.industry_name
+                FROM ocean_industry_info AS i
+                WHERE i.`id` = ad.`second_industry_id`)                                                               AS secondIndustryName,
+               ad.`distribution_mode_id`                                                                              as distributionModeId,
+               (SELECT d.distribution_mode_name
+                FROM distribution_mode AS d
+                WHERE d.`id` = ad.`distribution_mode_id`)                                                             AS distributionModeName,
+               ad.acct_status                                                                                         as acctStatus,
+               (SELECT user_name FROM sys_user WHERE id = c.`business_id`)                                            as businessName,
+               (SELECT user_name FROM sys_user WHERE id = c.`medium_id`)                                              as mediumName,
+               (SELECT user_name FROM `sys_user` WHERE id = ad.`create_by`)                                           AS createBy,
+               DATE_FORMAT(ad.create_time, '%Y-%m-%d %H:%i')                                                          AS createTime
+        FROM advertiser_acct_info AS ad
+                 inner join customer_info as c on (ad.cust_id = c.`id`)
+                 LEFT JOIN agent_info agent ON agent.id = ad.agent_id
+            ${ew.customSqlSegment}
+    </select>
+    <select id="findAdvertiserInfosByAgentIdAndacctTypeClassId" resultType="com.semple.manager.base.bean.ocean.AdvertiserAcctInfo">
+        SELECT t.*
+        FROM advertiser_acct_info t
+                 LEFT JOIN acct_type_info s2 on t.acct_type_id = s2.id
+                 LEFT JOIN acct_type_class_info s3 on s2.acct_class_type_id = s3.id
+        where t.deleted = 1
+          and t.agent_id = #{agentId}
+          and s3.id = #{acctTypeClassId}
+    </select>
+    <select id="queryByAdvertiserIdAndCorporateId"
+            resultType="com.semple.manager.base.bean.ocean.AdvertiserAcctInfo">
+        SELECT t.*
+        FROM advertiser_acct_info t
+                 LEFT JOIN agent_info s1 on s1.id = t.agent_id
+        WHERE t.deleted = 1
+          and t.advertiser_id = #{advertiserId}
+          and s1.corporate_id = #{corporateId}
+    </select>
+    <select id="queryPointsAccountInfoByAdvertiserIdAndCorporateId"
+            resultType="com.semple.manager.base.vo.resp.PointsAccountInfo">
+        SELECT aai.id,
+               aai.cust_id,
+               aai.advertiser_name,
+               aai.advertiser_id,
+               aai.advertiser_subject,
+               aai.agent_id,
+               aai.acct_type_id,
+               aai.first_industry_id,
+               aai.second_industry_id,
+               agent.agent_name,
+               COUNT(CASE WHEN avd.illegal_type = 1 THEN 1 END) AS minorViolation,
+               COUNT(CASE WHEN avd.illegal_type = 2 THEN 1 END) AS majorViolation
+        FROM advertiser_acct_info AS aai
+                 INNER JOIN account_violation_details avd ON aai.advertiser_id = avd.advertiser_id
+                 LEFT JOIN agent_info agent ON agent.id = aai.agent_id
+        WHERE aai.deleted = 1
+          AND avd.deleted = 1
+          AND avd.score > 0
+          AND agent.corporate_id = #{corporateId}
+          AND aai.advertiser_id = #{advertiserId}
+    </select>
+    <select id="queryByRebateInfo" resultType="com.semple.manager.base.vo.resp.GetAdvertiserInfoRespVo">
+        SELECT
+        distinct ad.id,
+        ad.cust_id,
+        ad.advertiser_name,
+        ad.advertiser_subject,
+        ad.advertiser_id,
+        ad.plaftorm_id,
+        ad.agent_id,
+        ad.acct_type_id,
+        ad.system_tag_id,
+        ad.distribution_mode_id,
+        ad.first_industry_id,
+        ad.second_industry_id,
+        i2.industry_class_id industryTypeId from
+        (
+        SELECT * FROM advertiser_acct_info aai
+        <where>
+            <if test="custId != null">
+                aai.cust_id = #{custId}
+            </if>
+            <if test="agentId != null">
+                and aai.agent_id = #{agentId}
+            </if>
+            <if test="acctTypeId != null">
+                and aai.acct_type_id = #{acctTypeId}
+            </if>
+            <if test="systemTagId != null">
+                and aai.system_tag_id = #{systemTagId}
+            </if>
+            <if test="systemTagId == null">
+                and aai.system_tag_id is null
+            </if>
+            and aai.deleted = 1
+        </where>
+        ) ad LEFT JOIN (SELECT
+        icri.industry_class_id,icri.first_industry_id,icri.second_industry_id,icri.distribution_mode_id FROM
+        industry_class_rule_info icri where industry_class_id=(SELECT ri.industry_type_id FROM rebate_info ri where
+        ri.id=#{rebateId})) i2 ON i2.first_industry_id=ad.first_industry_id and
+        i2.second_industry_id=ad.second_industry_id and
+        IFNULL(i2.distribution_mode_id,0)=IFNULL(ad.distribution_mode_id,0)
+        WHERE i2.first_industry_id is not null;
+    </select>
+
+    <update id="delAdvertiserAcctInfo" parameterType="java.lang.Long">
+        update advertiser_acct_info
+        set deleted = 0
+        where id = #{id}
+          and deleted = 1
+    </update>
+
+    <select id="queryAcctTypeInfoByAgentId" resultType="com.semple.manager.base.vo.resp.AdvertiserAcctTypeRespVO">
+        <!--SELECT atci.id                   acctTypeClassId,
+               atci.acct_type_class_name acctTypeClassName,
+               ati.acct_id               acctId,
+               ati.agent_id              agentId,
+               count(1)                  num
+        FROM advertiser_acct_info aai
+                 LEFT JOIN acct_type_info ati ON aai.acct_type_id = ati.id
+                 LEFT JOIN acct_type_class_info atci ON ati.acct_class_type_id = atci.id
+                 LEFT JOIN agent_info ai on ati.agent_id = ai.id
+        WHERE aai.deleted = 1
+          and ai.agent_type = 1
+        GROUP BY ati.id, ati.acct_id
+        ORDER BY atci.id ASC-->
+        SELECT
+        ati.acct_id acctId,
+        ati.agent_id agentId,
+        atci.id acctTypeClassId,
+        atci.acct_type_class_name acctTypeClassName
+        FROM
+        acct_type_info ati
+        LEFT JOIN agent_info ai ON ati.agent_id = ai.id
+        LEFT JOIN acct_type_class_info atci ON ati.acct_class_type_id = atci.id
+        WHERE
+        ai.agent_type = 1
+        AND ati.deleted = 1
+        AND ai.deleted = 1
+    </select>
+
+    <select id="queryListByAcctTypeInfo" resultType="com.semple.manager.base.bean.ocean.AdvertiserAcctInfo">
+        SELECT aai.cust_id       custId,
+               aai.advertiser_id advertiserId
+        FROM advertiser_acct_info aai
+                 LEFT JOIN acct_type_info ati ON aai.acct_type_id = ati.id
+                 LEFT JOIN acct_type_class_info atci ON ati.acct_class_type_id = atci.id
+        WHERE aai.deleted = 1
+          and aai.agent_id = #{agentId}
+          AND ati.acct_id = #{acctId}
+          AND atci.id = #{acctTypeClassId}
+    </select>
+
+    <select id="queryAdvertiserIds" resultType="java.lang.Long">
+        select advertiser_id
+        from advertiser_acct_info t
+        where t.deleted = 1
+    </select>
+
+
+    <select id="queryAdvAcct" resultType="com.semple.manager.base.vo.resp.AdvAcctRespVo">
+        SELECT
+        t.id,
+        t.advertiser_name advertiserName,
+        t.advertiser_id advertiserId,
+        t.advertiser_subject advertiserSubject,
+        t.agent_id agentId,
+        agentInfo.agent_name agentName,
+        t.acct_type_id acctTypeId,
+        acctType.acct_type_name acctTypeName,
+        t.system_tag_id systemTagId,
+        systemTagInfo.system_tag_name systemTagName
+        FROM advertiser_acct_info t
+        INNER JOIN customer_info cust ON cust.id = t.cust_id
+        LEFT JOIN agent_info agentInfo ON agentInfo.id = t.agent_id
+        LEFT JOIN acct_type_info acctType ON acctType.id = t.acct_type_id
+        LEFT JOIN system_tag_info systemTagInfo ON systemTagInfo.id = t.system_tag_id
+        where t.`deleted` = 1 and cust.`deleted` = 1
+        <if test="custId != null  and custId != ''">
+            and t.cust_id = #{custId}
+        </if>
+        <if test="filterParam != null and filterParam != ''">
+            and (t.advertiser_id like concat ('%',#{filterParam} ,'%')
+            or t.advertiser_name like concat ('%',#{filterParam} ,'%')
+            or t.advertiser_subject like concat ('%',#{filterParam} ,'%'))
+        </if>
+        <if test="systemTagId != null ">
+            and t.system_tag_id = #{systemTagId}
+        </if>
+        <if test="acctTypeId != null ">
+            and t.acct_type_id = #{acctTypeId}
+        </if>
+        <if test="agentId != null ">
+            and t.agent_id = #{agentId}
+        </if>
+        order by t.id desc
+    </select>
+
+
+    <select id="queryCustAcct" resultType="com.semple.manager.base.vo.resp.AdvAcctRespVo">
+           <foreach collection="tags" item="item" separator=" UNION ALL ">
+                 <choose>
+                     <when test='item == "1"'>
+                         SELECT
+                         t.id,
+                         t.advertiser_name advertiserName,
+                         t.advertiser_id advertiserId,
+                         t.advertiser_subject advertiserSubject,
+                         t.agent_id agentId,
+                         agentInfo.agent_name agentName,
+                         t.acct_type_id acctTypeId,
+                         acctType.acct_type_name acctTypeName,
+                         t.system_tag_id systemTagId,
+                         systemTagInfo.system_tag_name systemTagName
+                         FROM advertiser_acct_info t
+                         INNER JOIN customer_info cust ON cust.id = t.cust_id
+                         LEFT JOIN agent_info agentInfo ON agentInfo.id = t.agent_id
+                         LEFT JOIN acct_type_info acctType ON acctType.id = t.acct_type_id
+                         LEFT JOIN system_tag_info systemTagInfo ON systemTagInfo.id = t.system_tag_id
+                         where t.`deleted` = 1 and cust.`deleted` = 1
+                         <if test="custId != null  and custId != ''">
+                             and t.cust_id = #{custId}
+                         </if>
+                         <if test="filterParam != null and filterParam != ''">
+                             and (t.advertiser_id like concat ('%',#{filterParam} ,'%')
+                             or t.advertiser_name like concat ('%',#{filterParam} ,'%')
+                             or t.advertiser_subject like concat ('%',#{filterParam} ,'%'))
+                         </if>
+                         <if test="systemTagId != null ">
+                             and t.system_tag_id = #{systemTagId}
+                         </if>
+                         <if test="acctTypeId != null ">
+                             and t.acct_type_id = #{acctTypeId}
+                         </if>
+                         <if test="agentId != null ">
+                             and t.agent_id = #{agentId}
+                         </if>
+                         order by t.id desc
+                     </when>
+                     <when test='item == "2"'>
+                         SELECT
+                         t.id,
+                         t.sub_advertiser_name advertiserName,
+                         t.sub_advertiser_id advertiserId,
+                         t.open_subject advertiserSubject,
+                         t.agent_id agentId,
+                         agentInfo.agent_name agentName,
+                         null acctTypeId,
+                         null acctTypeName,
+                         null systemTagId,
+                         null systemTagName
+                         FROM xhs_advertiser_acct_info t
+                         INNER JOIN customer_info cust ON cust.id = t.cust_id
+                         LEFT JOIN agent_info agentInfo ON agentInfo.id = t.agent_id
+                         where t.`deleted` = 1 and cust.`deleted` = 1
+                         <if test="custId != null  and custId != ''">
+                             and t.cust_id = #{custId}
+                         </if>
+                         <if test="filterParam != null and filterParam != ''">
+                             and (t.sub_advertiser_id like concat ('%',#{filterParam} ,'%')
+                             or t.sub_advertiser_name like concat ('%',#{filterParam} ,'%')
+                             or t.open_subject like concat ('%',#{filterParam} ,'%'))
+                         </if>
+                         <if test="agentId != null ">
+                             and t.agent_id = #{agentId}
+                         </if>
+                         order by t.id desc
+                     </when>
+                     <when test='item == "4"'>
+                         SELECT
+                         t.id,
+                         t.advertiser_name advertiserName,
+                         t.advertiser_id advertiserId,
+                         null advertiserSubject,
+                         t.agent_id agentId,
+                         agentInfo.agent_name agentName,
+                         null acctTypeId,
+                         null acctTypeName,
+                         null systemTagId,
+                         null systemTagName
+                         FROM tx_advertiser_acct_info t
+                         INNER JOIN customer_info cust ON cust.id = t.cust_id
+                         LEFT JOIN agent_info agentInfo ON agentInfo.id = t.agent_id
+                         where t.`deleted` = 1 and cust.`deleted` = 1
+                         <if test="custId != null  and custId != ''">
+                             and t.cust_id = #{custId}
+                         </if>
+                         <if test="filterParam != null and filterParam != ''">
+                             and (t.advertiser_id like concat ('%',#{filterParam} ,'%')
+                             or t.advertiser_name like concat ('%',#{filterParam} ,'%'))
+                         </if>
+                         <if test="agentId != null ">
+                             and t.agent_id = #{agentId}
+                         </if>
+                         order by t.id desc
+                     </when>
+                 </choose>
+           </foreach>
+    </select>
+
+
+    <select id="queryAdvertiser" resultType="com.semple.manager.base.bean.ocean.AdvertiserAcctInfo">
+        select
+        t.*
+        from advertiser_acct_info t
+        LEFT JOIN agent_info ai ON ai.id = t.agent_id
+        where
+            t.deleted = 1 and ai.corporate_id = #{corporateId}
+        <if test="agentId != null">
+            and t.agent_id = #{agentId}
+        </if>
+        <if test="custId != null and custId != ''">
+            and t.cust_id = #{custId}
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            and t.advertiser_id in
+            <foreach collection="ids" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+    <select id="queryAdvList" resultType="com.semple.manager.base.vo.resp.QueryAdvAcctRespVo">
+        SELECT
+            t.id,
+            t.advertiser_id,
+            t.advertiser_name,
+            t.advertiser_subject,
+            t.cust_id,
+            ci.cust_name,
+            t.agent_id,
+            ai.agent_name,
+            t.acct_type_id,
+            ati.acct_type_name,
+            t.system_tag_id,
+            sti.system_tag_name,
+            t.first_industry_id,
+            t.second_industry_id,
+            t.distribution_mode_id
+        FROM advertiser_acct_info t
+        Left Join customer_info ci ON ci.id=t.cust_id
+        Left Join agent_info ai ON ai.id=t.agent_id and ai.corporate_id = #{corporateId}
+        LEFT JOIN acct_type_info ati ON ati.id=t.acct_type_id
+        LEFT JOIN system_tag_info sti ON sti.id=t.system_tag_id
+        WHERE t.deleted=1
+        <if test="queryBatchAdvAcctReqVo.agentId != null">
+            and t.agent_id = #{queryBatchAdvAcctReqVo.agentId}
+        </if>
+        <if test="queryBatchAdvAcctReqVo.custId != null and queryBatchAdvAcctReqVo.custId!=''">
+            and t.cust_id = #{queryBatchAdvAcctReqVo.custId}
+        </if>
+        <if test="queryBatchAdvAcctReqVo.acctTypeId != null">
+            and t.acct_type_id = #{queryBatchAdvAcctReqVo.acctTypeId}
+        </if>
+        <if test="queryBatchAdvAcctReqVo.systemTagId != null">
+            and t.system_tag_id = #{queryBatchAdvAcctReqVo.systemTagId}
+        </if>
+        <if test="queryBatchAdvAcctReqVo.filterParam != null and queryBatchAdvAcctReqVo.filterParam != ''">
+            and (t.advertiser_name like concat ('%',#{queryBatchAdvAcctReqVo.filterParam} ,'%') OR t.advertiser_id like concat ('%',#{queryBatchAdvAcctReqVo.filterParam} ,'%'))
+        </if>
+        <if test="queryBatchAdvAcctReqVo.advertiserSubject != null and queryBatchAdvAcctReqVo.advertiserSubject!=''">
+            and t.advertiser_subject like  concat ('%',#{queryBatchAdvAcctReqVo.advertiserSubject} ,'%')
+        </if>
+        ORDER BY t.id DESC
+    </select>
+
+    <select id="queryListByAdvertiserIdAndCorporateId"
+            resultType="com.semple.manager.base.bean.ocean.AdvertiserAcctInfo">
+        SELECT t.*
+        FROM advertiser_acct_info t
+        LEFT JOIN agent_info s1 on s1.id = t.agent_id
+        WHERE t.deleted = 1
+        <if test="advertiserIds != null">
+            and  t.advertiser_id in
+            <foreach item="item" collection="advertiserIds" separator="," close=")" open="(" index="">
+                #{item}
+            </foreach>
+        </if>
+        <if test="corporateId != null">
+            and s1.corporate_id = #{corporateId}
+        </if>
+    </select>
+    <select id="queryById" resultType="com.semple.manager.base.vo.resp.QueryAdvAcctRespVo">
+        SELECT ad.id,
+               ad.cust_id                                                                                             as custId,
+               c.`cust_name`                                                                                          AS custName,
+               (SELECT u.user_name FROM `sys_user` AS u WHERE u.id = c.`respons_id`)                                     responsName,
+               (SELECT d.`dept_name`
+                FROM `sys_user` AS u
+                         RIGHT JOIN
+                     `sys_dept` AS d ON (u.`dept_id` = d.`id`)
+                WHERE c.`id` = ad.cust_id
+                  and c.respons_id = u.`id`)                                                                          AS deptName,
+               ad.`advertiser_name`                                                                                   AS advertiserName,
+               ad.`advertiser_id`                                                                                     AS advertiserId,
+               ad.`advertiser_subject`                                                                                AS advertiserSubject,
+               ad.`agent_id`                                                                                          as agentId,
+               (SELECT a.agent_name FROM agent_info AS a WHERE a.`id` = ad.`agent_id`)                                AS agentName,
+               ad.acct_type_id                                                                                        as acctTypeId,
+               (SELECT i.acct_type_name
+                FROM `acct_type_info` AS i
+                WHERE i.`id` = ad.acct_type_id)                                                                       AS acctTypeName,
+               ad.system_tag_id                                                                                       as systemTagId,
+               (SELECT s.system_tag_name
+                FROM `system_tag_info` AS s
+                WHERE s.`id` = ad.system_tag_id)                                                                      AS systemTagName,
+               ad.`first_industry_id`                                                                                 as firstIndustryId,
+               (SELECT i.industry_name
+                FROM ocean_industry_info AS i
+                WHERE i.`id` = ad.`first_industry_id`)                                                                AS firstIndustryName,
+               ad.`second_industry_id`                                                                                as secondIndustryId,
+               (SELECT i.industry_name
+                FROM ocean_industry_info AS i
+                WHERE i.`id` = ad.`second_industry_id`)                                                               AS secondIndustryName,
+               ad.`distribution_mode_id`                                                                              as distributionModeId,
+               (SELECT d.distribution_mode_name
+                FROM distribution_mode AS d
+                WHERE d.`id` = ad.`distribution_mode_id`)                                                             AS distributionModeName,
+               ad.acct_status                                                                                         as acctStatus,
+               (SELECT user_name FROM sys_user WHERE id = c.`business_id`)                                            as businessName,
+               (SELECT user_name FROM sys_user WHERE id = c.`medium_id`)                                              as mediumName,
+               (SELECT user_name FROM `sys_user` WHERE id = ad.`create_by`)                                           AS createBy,
+               DATE_FORMAT(ad.create_time, '%Y-%m-%d %H:%i')                                                          AS createTime
+        FROM advertiser_acct_info AS ad
+                 inner join customer_info as c on (ad.cust_id = c.`id`)
+                 LEFT JOIN agent_info agent ON agent.id = ad.agent_id
+        where ad.advertiser_id = #{advertiserId} and agent.corporate_id = #{corporateId} and ad.deleted = 1
+    </select>
+
+
+    <select id="queryByAdvSub" resultType="com.semple.manager.base.bean.ocean.AdvertiserAcctInfo">
+        SELECT t.*
+        FROM advertiser_acct_info t
+        LEFT JOIN agent_info s1 on s1.id = t.agent_id
+        WHERE t.deleted = 1 and t.advertiser_subject = #{advertiserSubject} and t.advertiser_id != #{advertiserId} and s1.corporate_id = #{corporateId}
+    </select>
+
+
+    <select id="queryMinBuildTimeByCust" resultType="java.util.Date">
+        select min(create_time) from advertiser_acct_info where deleted = 1 and cust_id = #{custId}
+    </select>
+
+    <select id="queryMinBuildTimeByCustList" resultType="com.semple.manager.base.vo.resp.ocean.CustMinDateRespVo">
+        select cust_id,min(create_time) from advertiser_acct_info where deleted = 1
+        and cust_id in
+        <foreach item="custId" collection="custIds" separator="," close=")" open="(" index="">
+            #{custId}
+        </foreach>
+        GROUP BY cust_id
+    </select>
+
+
+    <update id="updateAcct" parameterType="com.semple.manager.base.bean.ocean.AdvertiserAcctInfo">
+        UPDATE advertiser_acct_info
+        <set>
+            <if test="custId != null">
+                cust_id = #{custId},
+            </if>
+            <if test="advertiserName != null">
+                advertiser_name = #{advertiserName},
+            </if>
+            <if test="advertiserSubject != null">
+                advertiser_subject = #{advertiserSubject},
+            </if>
+            <if test="agentId != null">
+                agent_id = #{agentId},
+            </if>
+            <if test="acctTypeId != null">
+                acct_type_id = #{acctTypeId},
+            </if>
+            <if test="systemTagId != null">
+                system_tag_id = #{systemTagId},
+            </if>
+            <if test="firstIndustryId != null">
+                first_industry_id = #{firstIndustryId},
+            </if>
+            <if test="secondIndustryId != null">
+                second_industry_id = #{secondIndustryId},
+            </if>
+            <if test="distributionModeId != null">
+                distribution_mode_id = #{distributionModeId},
+            </if>
+            <if test="acctStatus != null">
+                acct_status = #{acctStatus},
+            </if>
+            update_time = now(),
+            update_by = #{updateBy}
+        </set>
+        WHERE id = #{id}
+    </update>
+
+
+    <update id="batchUpdate">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE advertiser_acct_info
+            <set>
+                <if test="item.custId != null">
+                    cust_id = #{item.custId},
+                </if>
+                <if test="item.advertiserName != null">
+                    advertiser_name = #{item.advertiserName},
+                </if>
+                <if test="item.advertiserSubject != null">
+                    advertiser_subject = #{item.advertiserSubject},
+                </if>
+                <if test="item.agentId != null">
+                    agent_id = #{item.agentId},
+                </if>
+                <if test="item.acctTypeId != null">
+                    acct_type_id = #{item.acctTypeId},
+                </if>
+                <if test="item.systemTagId != null">
+                    system_tag_id = #{item.systemTagId},
+                </if>
+                <if test="item.firstIndustryId != null">
+                    first_industry_id = #{item.firstIndustryId},
+                </if>
+                <if test="item.secondIndustryId != null">
+                    second_industry_id = #{item.secondIndustryId},
+                </if>
+                <if test="item.distributionModeId != null">
+                    distribution_mode_id = #{item.distributionModeId},
+                </if>
+                <if test="item.acctStatus != null">
+                    acct_status = #{item.acctStatus},
+                </if>
+                update_time = now(),
+                update_by = #{item.updateBy}
+            </set>
+            WHERE id = #{item.id}
+        </foreach>
+    </update>
+
+
+    <select id="queryAdvByCustResponsId" resultType="com.semple.manager.base.vo.req.QueryAllAdvAcctReqVo">
+        SELECT
+            adv.advertiser_id as advertiserId,
+            adv.advertiser_name as advertiserName,
+            adv.advertiser_subject as advertiserSubject
+        from advertiser_acct_info as adv left join customer_info as cust on(adv.cust_id = cust.id)
+        <where>
+          <if test="acctTypeId!=null">
+            and adv.acct_type_id = #{acctTypeId}
+          </if>
+          <if test="advertiserId!=null">
+              and adv.advertiser_id = #{advertiserId}
+          </if>
+          and adv.deleted = 1
+        </where>
+    </select>
+    <select id="queryAdvertiserByCorporateIdAndAgentType" resultType="com.semple.manager.base.vo.resp.ocean.MaterialDashboardAdvertiserAcctInfoRespVo">
+        SELECT t.id,t.agent_id,t.corporate_id, t.advertiser_id, t.advertiser_subject,t.cust_id, ci.cust_name,ci.business_id, ci.medium_id,t.system_tag_id, t.first_industry_id, t.second_industry_id, t.distribution_mode_id, t.acct_type_id
+        FROM (
+            SELECT aai.id,aai.agent_id,ai.corporate_id, aai.advertiser_id, aai.cust_id, aai.advertiser_subject, aai.system_tag_id, aai.first_industry_id, aai.second_industry_id, aai.distribution_mode_id, aai.acct_type_id
+            FROM advertiser_acct_info aai Left Join  agent_info ai ON ai.id = aai.agent_id where aai.deleted=1
+            <if test="corporateId != null">
+                and ai.corporate_id=#{corporateId}
+            </if>
+            <if test="agentType != null">
+                and ai.agent_type= #{agentType}
+            </if>
+        ) t LEFT JOIN customer_info ci ON ci.id = t.cust_id order by t.id desc
+    </select>
+
+    <select id="findExistingAccountIds" resultType="java.lang.String">
+        SELECT DISTINCT adv.advertiser_id
+        FROM advertiser_acct_info adv
+        LEFT JOIN agent_info s1 ON s1.id = adv.agent_id
+        WHERE adv.deleted = 1
+          AND s1.deleted = 1
+          AND s1.corporate_id = #{corporateId}
+        <choose>
+            <when test="advertiserIds != null and advertiserIds.size() > 0">
+                AND adv.advertiser_id IN
+                <foreach collection="advertiserIds" item="advertiserId" open="(" separator="," close=")">
+                    #{advertiserId}
+                </foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+    </select>
+</mapper>

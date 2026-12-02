@@ -1,0 +1,1007 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.report.mapper.PerformanceDataOverviewMapper">
+
+
+    <insert id="batchInsert" parameterType="com.semple.manager.report.bean.PerformanceDataOverview">
+        insert into performance_data_overview(
+        id,
+        new_subject_count,
+        last_period_new_subject_count,
+        new_subject_count_monthonmonth,
+        new_acct_count,
+        last_period_new_acct_count,
+        new_acct_count_monthonmonth,
+        new_business_opp_count,
+        last_period_new_business_opp_count,
+        new_business_opp_count_monthonmonth,
+        firt_recharge_subject_count,
+        last_period_firt_recharge_subject_count,
+        firt_recharge_subject_count_monthonmonth,
+        acct_total_cost,
+        last_period_acct_total_cost,
+        acct_total_cost_monthonmonth,
+        platform_id,
+        user_id,
+        period_type,
+        corporate_id,
+        deleted,
+        create_by,
+        create_time
+        )
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id},
+            (#{item.newSubjectCount},
+            #{item.lastPeriodNewSubjectCount},
+            #{item.newSubjectCountMonthonmonth},
+            #{item.newAcctCount},
+            #{item.lastPeriodNewAcctCount},
+            #{item.newAcctCountMonthonmonth},
+            #{item.newBusinessOppCount},
+            #{item.lastPeriodNewBusinessOppCount},
+            #{item.newBusinessOppCountMonthonmonth},
+            #{item.firtRechargeSubjectCount},
+            #{item.lastPeriodFirtRechargeSubjectCount},
+            #{item.firtRechargeSubjectCountMonthonmonth},
+            #{item.acctTotalCost},
+            #{item.lastPeriodAcctTotalCost},
+            #{item.acctTotalCostMonthonmonth},
+            #{item.platformId},
+            #{item.userId},
+            #{item.periodType},
+            #{item.corporateId},
+            1,
+            #{item.createBy},
+            now()
+            )
+        </foreach>
+    </insert>
+
+    <select id="queryDataOverview" resultType="com.semple.manager.report.vo.resp.PerformDataOverviewRespVo">
+        select
+        p.id,
+        p.new_subject_count as newSubjectCount,
+        p.last_period_new_subject_count as lastPeriodNewSubjectCount,
+        p.new_subject_count_monthonmonth as newSubjectCountMonthonMonth,
+        p.new_acct_count as newAcctCount,
+        p.last_period_new_acct_count as lastPeriodNewAcctCount,
+        p.new_acct_count_monthonmonth as newAcctCountMonthonMonth,
+        p.new_business_opp_count as newBusinessOppCount,
+        p.last_period_new_business_opp_count as lastPeriodNewBusinessOppCount,
+        p.new_business_opp_count_monthonmonth as newBusinessOppCountMonthonMonth,
+        p.firt_recharge_subject_count as firtRechargeSubjectCount,
+        p.last_period_firt_recharge_subject_count as lastPeriodfirtRechargeSubjectCount,
+        p.firt_recharge_subject_count_monthonmonth as firtRechargeSubjectCountMonthonMonth,
+        p.acct_total_cost as acctTotalCost,
+        p.last_period_acct_total_cost as lastPeriodAcctTotalCost,
+        p.acct_total_cost_monthonmonth as acctTotalCostMonthonMonth,
+        p.period_type
+        from performance_data_overview as p
+        where p.deleted = 1 and p.corporate_id = #{corporateId} and p.period_type = #{periodType}
+        <choose>
+            <when test="platformId == null or platformId == ''">
+                and p.platform_id is null
+            </when>
+            <otherwise>
+                and p.platform_id = #{platformId}
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="userId == null or userId == ''">
+                and p.user_id is null
+            </when>
+            <otherwise>
+                and p.user_id = #{userId}
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="getOceanNewSubjectCount" resultType="int">
+        SELECT
+           COUNT(DISTINCT adv.advertiser_subject)
+        FROM advertiser_acct_info AS adv
+        LEFT  JOIN agent_info AS s ON s.id = adv.agent_id and s.corporate_id = #{corporateId}
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getOceanNewSubjectCountByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        SELECT
+          pu.user_id as userId,
+          COUNT(DISTINCT adv.advertiser_subject) as count
+        FROM advertiser_acct_info AS adv
+        LEFT JOIN agent_info AS s ON s.id = adv.agent_id and s.corporate_id = #{corporateId}
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id  AND pu.deleted = 1  AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+        group by pu.user_id
+    </select>
+
+
+    <select id="getXhsNewSubjectCount" resultType="int">
+        SELECT
+            COUNT(DISTINCT adv.open_subject)
+        FROM xhs_advertiser_acct_info AS adv
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getXhsNewSubjectCountByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        SELECT
+            pu.user_id as userId,
+            COUNT(DISTINCT adv.open_subject) as count
+        FROM xhs_advertiser_acct_info AS adv
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id  AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+        group by pu.user_id
+    </select>
+
+
+    <select id="getOceanNewAcctCount" resultType="int">
+        SELECT
+            COUNT(*)
+        FROM advertiser_acct_info AS adv
+        LEFT JOIN agent_info AS s ON s.id = adv.agent_id and s.corporate_id = #{corporateId}
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getOceanNewAcctCountByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        SELECT
+           pu.user_id as userId,
+           COUNT(*) as count
+        FROM advertiser_acct_info AS adv
+        LEFT  JOIN agent_info AS s ON s.id = adv.agent_id and s.corporate_id = #{corporateId}
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+        group by pu.user_id
+    </select>
+
+    <select id="getXhsNewAcctCount" resultType="int">
+        SELECT
+            COUNT(*)
+        FROM xhs_advertiser_acct_info AS adv
+            INNER JOIN customer_info AS c ON adv.cust_id = c.id
+            INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getXhsNewAcctCountByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        SELECT
+            pu.user_id as userId,
+            COUNT(*) as count
+        FROM xhs_advertiser_acct_info AS adv
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+        group by pu.user_id
+    </select>
+
+
+    <select id="getTxNewAcctCount" resultType="int">
+        SELECT
+            COUNT(*)
+        FROM tx_advertiser_acct_info AS adv
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getTxNewAcctCountByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        SELECT
+            pu.user_id as userId,
+            COUNT(*) as count
+        FROM tx_advertiser_acct_info AS adv
+        INNER JOIN customer_info AS c ON adv.cust_id = c.id
+        INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+        WHERE adv.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND adv.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND adv.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND adv.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND adv.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND adv.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND adv.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND adv.create_time <![CDATA[>=]]> CURDATE()
+                AND adv.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+        group by pu.user_id
+    </select>
+
+
+    <select id="getNewBusinessOppCount" resultType="int">
+        select
+            count(*)
+        from cust_follow_up_record as r
+        inner join cust_follow_up_record_platform as rp on r.id = rp.follow_up_id
+        inner join performance_user AS pu ON pu.user_id = r.create_by AND pu.corporate_id = #{corporateId}
+        where r.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND r.create_time <![CDATA[>=]]> CURDATE()
+                AND r.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND r.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND r.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND r.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND r.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND r.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND r.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND r.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND r.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND r.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND r.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND r.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND r.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND r.create_time <![CDATA[>=]]> CURDATE()
+                AND r.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+        and rp.platform_id = #{platformId}
+    </select>
+
+
+    <select id="getNewBusinessOppCountByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        select
+            pu.user_id as userId,
+            count(*) as count
+        from cust_follow_up_record as r
+        inner join cust_follow_up_record_platform as rp on r.id = rp.follow_up_id
+        inner join performance_user AS pu ON pu.user_id = r.create_by AND pu.corporate_id = #{corporateId}
+        where r.deleted = 1
+        <choose>
+            <when test="periodType == 'today'">
+                AND r.create_time <![CDATA[>=]]> CURDATE()
+                AND r.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'yesterday'">
+                AND r.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                AND r.create_time <![CDATA[<]]> CURDATE()
+            </when>
+            <when test="periodType == 'beforeYesterday'">
+                AND r.create_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                AND r.create_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+            </when>
+            <when test="periodType == 'thisWeek'">
+                AND r.create_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                AND r.create_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+            </when>
+            <when test="periodType == 'lastWeek'">
+                AND r.create_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                AND r.create_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+            </when>
+            <when test="periodType == 'thisMonth'">
+                AND r.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND r.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+            </when>
+            <when test="periodType == 'lastMonth'">
+                AND r.create_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                AND r.create_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+            </when>
+            <otherwise>
+                AND r.create_time <![CDATA[>=]]> CURDATE()
+                AND r.create_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+            </otherwise>
+        </choose>
+        and rp.platform_id = #{platformId}
+        group by pu.user_id
+    </select>
+
+
+    <select id="getOceanFirstRechargeSubjectConut" resultType="int">
+        SELECT
+            COUNT(DISTINCT adv.advertiser_subject)
+        FROM advertiser_acct_info adv
+        LEFT  JOIN agent_info AS s ON s.id = adv.agent_id and s.corporate_id = #{corporateId}
+        INNER JOIN (SELECT
+                          tr.tran_in_adv_id,
+                          tr.cust_id
+                    FROM trans_record tr
+                    INNER JOIN (SELECT
+                                    tran_in_adv_id,
+                                    MIN(create_time) AS first_tran_time
+                                FROM trans_record
+                                    WHERE tran_type = 1
+                                    AND tran_status = 1
+                                    AND deleted = 1
+                                    GROUP BY tran_in_adv_id
+                                    HAVING
+                                    <choose>
+                                        <when test="periodType == 'today'">
+                                                first_tran_time <![CDATA[>=]]> CURDATE()
+                                            AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                        </when>
+                                        <when test="periodType == 'yesterday'">
+                                                first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                                            AND first_tran_time <![CDATA[<]]> CURDATE()
+                                        </when>
+                                        <when test="periodType == 'beforeYesterday'">
+                                                first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                                            AND first_tran_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+                                        </when>
+                                        <when test="periodType == 'thisWeek'">
+                                               first_tran_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                                            AND first_tran_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+                                        </when>
+                                        <when test="periodType == 'lastWeek'">
+                                               first_tran_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                                            AND first_tran_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+                                        </when>
+                                        <when test="periodType == 'thisMonth'">
+                                                first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                            AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+                                        </when>
+                                        <when test="periodType == 'lastMonth'">
+                                                first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                                            AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                        </when>
+                                        <otherwise>
+                                                first_tran_time <![CDATA[>=]]> CURDATE()
+                                            AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                        </otherwise>
+                                    </choose>
+                                    ) first_tran
+                    ON tr.tran_in_adv_id = first_tran.tran_in_adv_id
+                    AND tr.create_time = first_tran.first_tran_time
+                    WHERE tr.tran_type = 1
+                    AND tr.tran_status = 1
+                    AND tr.deleted = 1) t ON adv.advertiser_id = t.tran_in_adv_id
+        INNER JOIN customer_info c ON t.cust_id = c.id
+        INNER JOIN performance_user pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+    </select>
+
+
+    <select id="getOceanFirstRechargeSubjectConutByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        SELECT
+            pu.user_id as userId,
+            COUNT(DISTINCT adv.advertiser_subject) as count
+        FROM advertiser_acct_info adv
+                INNER JOIN (SELECT tr.tran_in_adv_id,
+                                    tr.cust_id
+                            FROM trans_record tr
+                                 INNER JOIN (SELECT tran_in_adv_id,
+                                                MIN(create_time) AS first_tran_time
+                                             FROM trans_record
+                                                WHERE tran_type = 1
+                                                  AND tran_status = 1
+                                                  AND deleted = 1
+                                                GROUP BY tran_in_adv_id
+                                                HAVING
+                                                <choose>
+                                                    <when test="periodType == 'today'">
+                                                           first_tran_time <![CDATA[>=]]> CURDATE()
+                                                        AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                                    </when>
+                                                    <when test="periodType == 'yesterday'">
+                                                           first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                                                        AND first_tran_time <![CDATA[<]]> CURDATE()
+                                                    </when>
+                                                    <when test="periodType == 'beforeYesterday'">
+                                                           first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                                                        AND first_tran_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+                                                    </when>
+                                                    <when test="periodType == 'thisWeek'">
+                                                           first_tran_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                                                        AND first_tran_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+                                                    </when>
+                                                    <when test="periodType == 'lastWeek'">
+                                                        first_tran_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                                                        AND first_tran_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+                                                    </when>
+                                                    <when test="periodType == 'thisMonth'">
+                                                           first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                                        AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+                                                    </when>
+                                                    <when test="periodType == 'lastMonth'">
+                                                        first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                                                        AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                                    </when>
+                                                    <otherwise>
+                                                           first_tran_time <![CDATA[>=]]> CURDATE()
+                                                        AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                                    </otherwise>
+                                                </choose>
+                                            ) first_tran ON tr.tran_in_adv_id = first_tran.tran_in_adv_id AND tr.create_time = first_tran.first_tran_time
+                                            WHERE tr.tran_type = 1
+                                            AND tr.tran_status = 1
+                                            AND tr.deleted = 1
+                ) t ON adv.advertiser_id = t.tran_in_adv_id
+        INNER JOIN customer_info c ON t.cust_id = c.id
+        INNER JOIN performance_user pu ON pu.user_id = c.respons_id
+        AND pu.deleted = 1
+        AND pu.corporate_id = #{corporateId}
+        group by pu.user_id
+    </select>
+
+
+    <select id="getXhsFirstRechargeSubjectConut" resultType="int">
+        SELECT
+             COUNT(DISTINCT adv.open_subject)
+        FROM xhs_advertiser_acct_info adv
+        INNER JOIN (SELECT tr.tran_in_adv_id,
+                           tr.cust_id
+                     FROM xhs_trans_record tr
+                        INNER JOIN (SELECT tran_in_adv_id,
+                                        MIN(create_time) AS first_tran_time
+                                     FROM xhs_trans_record
+                                        WHERE tran_type = 1
+                                        AND tran_status = 1
+                                        AND deleted = 1
+                                        GROUP BY tran_in_adv_id
+                                        HAVING
+                                        <choose>
+                                            <when test="periodType == 'today'">
+                                                   first_tran_time <![CDATA[>=]]> CURDATE()
+                                                AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                            </when>
+                                            <when test="periodType == 'yesterday'">
+                                                   first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                                                AND first_tran_time <![CDATA[<]]> CURDATE()
+                                            </when>
+                                            <when test="periodType == 'beforeYesterday'">
+                                                    first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                                                AND first_tran_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+                                            </when>
+                                            <when test="periodType == 'thisWeek'">
+                                                    first_tran_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                                                AND first_tran_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+                                            </when>
+                                            <when test="periodType == 'lastWeek'">
+                                                first_tran_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                                                AND first_tran_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+                                            </when>
+                                            <when test="periodType == 'thisMonth'">
+                                                   first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                                AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+                                            </when>
+                                            <when test="periodType == 'lastMonth'">
+                                                first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                                                AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                            </when>
+                                            <otherwise>
+                                                   first_tran_time <![CDATA[>=]]> CURDATE()
+                                                AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                            </otherwise>
+                                        </choose>
+                        ) first_tran
+                        ON tr.tran_in_adv_id = first_tran.tran_in_adv_id
+                        AND tr.create_time = first_tran.first_tran_time
+                        WHERE tr.tran_type = 1
+                        AND tr.tran_status = 1
+                        AND tr.deleted = 1
+                    ) t ON adv.sub_advertiser_id = t.tran_in_adv_id
+        INNER JOIN customer_info c ON t.cust_id = c.id
+        INNER JOIN performance_user pu ON pu.user_id = c.respons_id
+        AND pu.deleted = 1
+        AND pu.corporate_id = #{corporateId}
+    </select>
+
+    <select id="getXhsFirstRechargeSubjectConutByUserId" resultType="com.semple.manager.report.bean.vo.PerformanceCountVo">
+        SELECT
+          pu.user_id as userId,
+          COUNT(DISTINCT adv.open_subject) as count
+        FROM xhs_advertiser_acct_info adv
+        INNER JOIN (SELECT tr.tran_in_adv_id,
+                                tr.cust_id
+                      FROM xhs_trans_record tr
+                                INNER JOIN (SELECT tran_in_adv_id,
+                                                   MIN(create_time) AS first_tran_time
+                                            FROM xhs_trans_record
+                                            WHERE tran_type = 1
+                                            AND tran_status = 1
+                                            AND deleted = 1
+                                            GROUP BY tran_in_adv_id
+                                            HAVING
+                                            <choose>
+                                                <when test="periodType == 'today'">
+                                                        first_tran_time <![CDATA[>=]]> CURDATE()
+                                                    AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                                </when>
+                                                <when test="periodType == 'yesterday'">
+                                                       first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 1 DAY
+                                                    AND first_tran_time <![CDATA[<]]> CURDATE()
+                                                </when>
+                                                <when test="periodType == 'beforeYesterday'">
+                                                        first_tran_time <![CDATA[>=]]> CURDATE() - INTERVAL 2 DAY
+                                                    AND first_tran_time <![CDATA[<]]> CURDATE() - INTERVAL 1 DAY
+                                                </when>
+                                                <when test="periodType == 'thisWeek'">
+                                                        first_tran_time <![CDATA[>=]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                                                    AND first_tran_time <![CDATA[<]]>  DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) + INTERVAL 7 DAY
+                                                </when>
+                                                <when test="periodType == 'lastWeek'">
+                                                    first_tran_time <![CDATA[>=]]> DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) - 7 DAY)
+                                                    AND first_tran_time <![CDATA[<]]>  DATE_ADD(CURDATE(), INTERVAL -WEEKDAY(CURDATE()) DAY)
+                                                </when>
+                                                <when test="periodType == 'thisMonth'">
+                                                         first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                                    AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01') + INTERVAL 1 MONTH
+                                                </when>
+                                                <when test="periodType == 'lastMonth'">
+                                                    first_tran_time <![CDATA[>=]]> DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+                                                    AND first_tran_time <![CDATA[<]]>  DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                                                </when>
+                                                <otherwise>
+                                                        first_tran_time <![CDATA[>=]]> CURDATE()
+                                                    AND first_tran_time <![CDATA[<]]> CURDATE() + INTERVAL 1 DAY
+                                                </otherwise>
+                                            </choose>
+                                     ) first_tran
+                                        ON tr.tran_in_adv_id = first_tran.tran_in_adv_id
+                                        AND tr.create_time = first_tran.first_tran_time
+                                        WHERE tr.tran_type = 1
+                                        AND tr.tran_status = 1
+                                        AND tr.deleted = 1
+            ) t ON adv.sub_advertiser_id = t.tran_in_adv_id
+        INNER JOIN customer_info c ON t.cust_id = c.id
+        INNER JOIN performance_user pu ON pu.user_id = c.respons_id
+        AND pu.deleted = 1
+        AND pu.corporate_id = #{corporateId}
+        group by pu.user_id
+    </select>
+
+    <select id="getOceanAcctTotalCost" resultType="java.math.BigDecimal">
+       select sum(cost) from (
+        <foreach collection="tableNames" item="tableName" separator=" UNION ALL ">
+            SELECT
+            ifnull(SUM(cost),0) as cost
+            FROM
+            `${tableName}`
+            <where>
+                    create_time <![CDATA[>=]]> #{startTime}
+                AND create_time <![CDATA[<]]> #{endTime}
+                AND corporate_id = #{corporateId}
+                AND advertiser_id IN (
+                <foreach collection="advertiserIds" item="advertiserId" separator=",">
+                    #{advertiserId}
+                </foreach>
+                )
+            </where>
+        </foreach>
+        ) as t
+    </select>
+
+
+    <select id="getOceanAcctTotalCostByAdv" resultType="com.semple.manager.report.bean.vo.AdvCostVo">
+        select sum(cost) as cost,t.advertiser_id as advertiserId from (
+        <foreach collection="tableNames" item="tableName" separator=" UNION ALL ">
+            SELECT
+            ifnull(SUM(cost),0) as cost,
+            advertiser_id
+            FROM
+            `${tableName}`
+            <where>
+                create_time <![CDATA[>=]]> #{startTime}
+                AND create_time <![CDATA[<]]> #{endTime}
+                AND corporate_id = #{corporateId}
+                AND advertiser_id IN (
+                <foreach collection="advertiserIds" item="advertiserId" separator=",">
+                    #{advertiserId}
+                </foreach>
+                )
+            </where>
+            GROUP BY  advertiser_id
+        </foreach>
+        ) as t GROUP BY  t.advertiser_id
+    </select>
+
+
+    <select id="queryOceanUserAdv" resultType="com.semple.manager.report.bean.vo.UserAdvVo">
+        select
+            adv.advertiser_id as advertiserId,
+            pu.user_id as userId
+        from advertiser_acct_info AS adv
+                 INNER JOIN customer_info AS c ON adv.cust_id = c.id
+                 INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+    </select>
+
+
+
+    <select id="queryXhsUserAdv" resultType="com.semple.manager.report.bean.vo.UserAdvVo">
+        select
+            adv.sub_advertiser_id as subAdvertiserId,
+            pu.user_id as userId
+        from xhs_advertiser_acct_info AS adv
+                 INNER JOIN customer_info AS c ON adv.cust_id = c.id
+                 INNER JOIN performance_user AS pu ON pu.user_id = c.respons_id AND pu.deleted = 1 AND pu.corporate_id = #{corporateId}
+    </select>
+
+
+
+    <select id="getXhsAcctTotalCost" resultType="java.math.BigDecimal">
+        select sum(cost) from (
+        <foreach collection="tableNames" item="tableName" separator=" UNION ALL ">
+            SELECT
+            ifnull(SUM(ocr.fee),0) as cost
+            FROM
+            `${tableName}` AS ocr
+            <where>
+                   ocr.create_time <![CDATA[>=]]> #{startTime}
+                AND ocr.create_time <![CDATA[<]]> #{endTime}
+                AND ocr.sub_advertiser_id IN (
+                <foreach collection="advertiserIds" item="advertiserId" separator=",">
+                    #{advertiserId}
+                </foreach>
+                )
+            </where>
+        </foreach>
+        ) as t
+    </select>
+
+
+    <select id="getXhsAcctTotalCostByAdv" resultType="com.semple.manager.report.bean.vo.XhsAdvCostVo">
+        select sum(cost) as cost,t.advertiser_id as advertiserId from (
+        <foreach collection="tableNames" item="tableName" separator=" UNION ALL ">
+            SELECT
+            ifnull(SUM(ocr.fee),0) as cost,
+            ocr.sub_advertiser_id as advertiser_id
+            FROM
+            `${tableName}` AS ocr
+            <where>
+                ocr.create_time <![CDATA[>=]]> #{startTime}
+                AND ocr.create_time <![CDATA[<]]> #{endTime}
+                AND ocr.sub_advertiser_id IN (
+                <foreach collection="advertiserIds" item="advertiserId" separator=",">
+                    #{advertiserId}
+                </foreach>
+                )
+            </where>
+            GROUP BY ocr.sub_advertiser_id
+        </foreach>
+        ) as t GROUP BY t.advertiser_id
+    </select>
+</mapper>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.WechatXbotChangeRecordMapper">
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.XbotChangeRecordRespVo">
+        SELECT
+            r.id,
+            r.`name`,
+            r.wechat_user_name as wechatUserName,
+            r.wechat_user_avatar as wechatUserAvatar,
+            r.wechat_user_id as wechatUserId,
+            r.new_wechat_user_id as newWechatUserId,
+            r.new_wechat_user_name as newWechatUserName,
+            r.new_wechat_user_avatar as newWechatUserAvatar,
+            r.success_num as successNum,
+            r.fail_num as failNum,
+            (case when r.exec_status = 1 then '执行中' when r.exec_status = 2 then '执行失败' when r.exec_status = 3 then '执行成功' else '' end) as execStatusStr,
+            r.exec_status as execStatus,
+            u.user_name as createBy,
+            DATE_FORMAT(r.create_time,'%Y-%m-%d %H:%i') as createTime
+        from wechat_xbot_change_record as r left join sys_user as u on(r.create_by = u.id)
+        where r.deleted =1 and r.xbot_id = #{xbotId}
+        order by r.create_time DESC
+    </select>
+
+
+    <select id="queryLatestRecord" resultType="com.semple.manager.base.bean.ocean.WechatXbotChangeRecord">
+        select
+            r.id
+        from  wechat_xbot_change_record as r where r.xbot_id = #{xbotId} order by create_time desc limit 1
+    </select>
+</mapper>

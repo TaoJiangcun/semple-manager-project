@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustomerPayAcctMapper">
+
+
+    <select id="queryCount" resultType="java.lang.Integer">
+         SELECT  count(*)  from customer_pay_acct  where  deleted = 1 and cust_id = #{custId} and bank_no = #{bankNo}
+    </select>
+
+
+
+
+    <select id="queryCountById" resultType="java.lang.Integer">
+         SELECT  count(*)  from customer_pay_acct
+
+         where  deleted = 1 and cust_id = (select c.cust_id from customer_pay_acct as c where c.id = #{id})
+
+          and bank_no = #{bankNo}
+    </select>
+
+
+    <select id="queryAll" resultType="com.semple.manager.base.vo.resp.QueryAllPayAcctRespVo">
+         select
+            p.id,
+            p.name,
+            p.business_type businessType,
+            p.bank_no as bankNo,
+            p.bank_name as bankName,
+            p.bank_code as bankCode
+        from `customer_pay_acct` as p inner join  customer_info as c on (p.cust_id = c.`id`) where  p.deleted = 1
+        <if test="custId != null and custId != '' and custId != 'null'">
+            and p.cust_id = #{custId}
+        </if>
+        <if test="businessType != null and businessType != ''">
+            and p.business_type = #{businessType}
+        </if>
+        <if test="corporateId != null">
+            AND c.`corporate_id` = #{corporateId}
+        </if>
+    </select>
+
+
+    <select id="queryPayAcct" resultType="com.semple.manager.base.vo.resp.QueryPayAcctRespVo">
+        select
+        p.bank_no as bankNo,
+        p.name ,
+        (select id FROM `customer_pay_acct` AS a where a.`bank_no` = p.bank_no and  a.`name` = p.name limit 1) as id
+        from `customer_pay_acct` as p inner join  customer_info as c on (p.cust_id = c.`id`) where  p.deleted = 1
+        <if test="custId != null and custId != '' and custId != 'null'">
+            and p.cust_id = #{custId}
+        </if>
+        <if test="businessType != null and businessType != ''">
+            and p.business_type = #{businessType}
+        </if>
+        <if test="corporateId != null">
+            AND c.`corporate_id` = #{corporateId}
+        </if>
+        group by p.`bank_no`,p.`name`
+    </select>
+
+
+    <select id="queryList" resultType="com.semple.manager.base.vo.resp.QueryCustPayAcctListRespVo" parameterType="com.semple.manager.base.vo.req.QueryCustomerPayAcctListReqVo">
+        select
+            p.id,
+            p.`cust_id` as custId,
+            c.cust_name  as custName,
+            c.respons_id  as responsId,
+            (select u.user_name  from `sys_user` as u where u.`id` = c.respons_id) as responsName,
+            p.`reserve_fund_id` as reserveFundId,
+            (select c.name  from `customer_reserve_acct` as c where c.`id` = p.`reserve_fund_id`) as reserveFundName,
+            p.`business_type` as businessType,
+            (select i.`dict_item_name` from `sys_dict_item` as i  where i.`dict_type_code` = 'BUSINESS_TYPE' and i.`dict_item_value` =  p.`business_type`) as businessName,
+            (select c.dept_id from `sys_user` as c where c.id = p.`cust_id`) as deptId,
+            (select d.dept_name  from `sys_dept` as d where d.`id` = (select c.dept_id from `sys_user` as c where c.id = p.`cust_id`)) as deptName,
+            p.`name`,
+            p.`bank_no` as bankNo,
+            p.`bank_name` as bankName,
+            p.`bank_code` as bankCode,
+            (select u.user_name from `sys_user`as u where u.id = p.`create_by` ) as createBy,
+            DATE_FORMAT(p.create_time,'%Y-%m-%d %H:%i') as createTime
+        from `customer_pay_acct` as p inner join  customer_info as c on (p.cust_id = c.`id`)
+        <where>
+             p.deleted = 1
+            <if test="queryCustomerPayAcctListReqVo.bankNo != null and  queryCustomerPayAcctListReqVo.bankNo !=''">
+                and p.`bank_no` = #{queryCustomerPayAcctListReqVo.bankNo}
+             </if>
+            <if test="queryCustomerPayAcctListReqVo.name != null and queryCustomerPayAcctListReqVo.name != '' ">
+                and (p.`name` like concat ('%',#{queryCustomerPayAcctListReqVo.name} ,'%') or  c.cust_name  like concat ('%',#{queryCustomerPayAcctListReqVo.name} ,'%'))
+            </if>
+            <if test="queryCustomerPayAcctListReqVo.custId != null and queryCustomerPayAcctListReqVo.custId != '' ">
+                and p.`cust_id` = #{queryCustomerPayAcctListReqVo.custId}
+            </if>
+            <if test="queryCustomerPayAcctListReqVo.corporateId != null">
+                AND c.`corporate_id` = #{queryCustomerPayAcctListReqVo.corporateId}
+            </if>
+        </where>
+        order  by p.create_time desc
+    </select>
+
+
+    <select id="queryCustPayAcct" resultType="com.semple.manager.base.bean.ocean.CustomerPayAcct" parameterType="com.semple.manager.base.bean.ocean.CustomerPayAcct">
+        select
+            p.cust_id as custId,
+            p.reserve_fund_id as reserveFundId,
+            p.business_type as businessType,
+            p.name as name,
+            p.bank_no as bankNo,
+            p.bank_name as bankName,
+            p.bank_code as bankCode
+         from `customer_pay_acct` as p
+         <where>
+             p.deleted = 1
+             <if test="id != null">
+                 and p.id = #{id}
+             </if>
+             <if test="custId != null and custId != ''">
+                 and p.cust_id = #{custId}
+             </if>
+             <if test="businessType != null and businessType != ''">
+                 and p.business_type = #{businessType}
+             </if>
+         </where>
+    </select>
+    <select id="queryPayAcctNamesById" resultType="java.lang.String">
+        SELECT name
+        FROM customer_pay_acct
+        WHERE id = #{id}
+          AND deleted = 1
+          AND name IS NOT NULL
+          AND name != ''
+        UNION
+        SELECT t.history_bank_name
+        FROM customer_pay_acct_history_record t
+                 INNER JOIN customer_pay_acct s1 ON s1.id = t.customer_pay_acct_id
+        WHERE s1.deleted = 1
+          AND s1.id = #{id}
+          AND t.history_bank_name IS NOT NULL
+          AND t.history_bank_name != ''
+    </select>
+
+
+    <select id="queryBySubjectNames" resultType="com.semple.manager.base.vo.resp.GetPayAcctRespVo">
+        SELECT
+            acct.id,
+            acct.cust_id custId,
+            acct.`name`,
+            acct.business_type as businessType
+        from customer_pay_acct as acct  where acct.deleted = 1 and acct.cust_id = #{custId} and acct.`name` in
+        <foreach item="item" index="index" collection="list" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+    </select>
+</mapper>

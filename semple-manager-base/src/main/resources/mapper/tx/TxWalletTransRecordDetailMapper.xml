@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.tx.TxWalletTransRecordDetailMapper">
+
+    <select id="findList" resultType="com.semple.manager.base.vo.resp.WalletTransRecordDetailRespVo">
+        SELECT
+            t.id,
+            t.tran_type,
+            case t.tran_type when 1 then '充值' when 2 then '退款' when 3 then '转账' else '充值' end tranTypeDesc,
+            t.wallet_name,
+            t.wallet_id,
+            t.amount,
+            t.rebate_policy,
+            t.rebate_amount,
+            t.cust_id,
+            s1.cust_name,
+            s2.user_name responsName,
+            s3.dept_name responsDept,
+            t.customer_reserve_name,
+            t.agent_name,
+            t.tran_out_id
+        FROM tx_wallet_trans_record_detail t
+                 LEFT JOIN customer_info s1 on s1.id = t.cust_id
+                 LEFT JOIN sys_user s2 on s2.id = s1.respons_id
+                 LEFT JOIN sys_dept s3 on s3.id = s2.dept_id
+        WHERE t.tran_id=#{tranId}
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="queryPage" resultType="com.semple.manager.base.vo.resp.QueryTransDetailRespVo">
+        select
+        DATE_FORMAT(d.`tran_time`,'%Y-%m-%d %H:%i:%S') as tranTime,
+        (case d.`tran_type` when 1 then '充值' when 2 then '退款' when 3 then '转账' else '' end) as tranType,
+        d.`wallet_id` as advertiserId,
+        d.`wallet_name` as advertiserName,
+        d.`amount`,
+        d.`rebate_policy` as rebatePolicy,
+        d.`rebate_type_name` as rebateTypeName,
+        d.`rebate_amount` as rebateAmount,
+        d.cust_id as custId,
+        d.customer_reserve_id as customerReserveId,
+        d.`agent_name` as agentName,
+        d.`tran_out_id` as tranOutId
+        from `tx_wallet_trans_record_detail` as d
+        left join tx_wallet_trans_record as t on d.tran_id = t.id
+        left join customer_info xci on d.cust_id = xci.id
+        where d.`deleted` = 1 and t.`deleted` = 1
+        <if test="param != null">
+            <if test="param.tranStatus != null">
+                AND d.`tran_status` =#{param.tranStatus}
+            </if>
+            <if test="param.tranType != null">
+                AND d.`tran_type` =#{param.tranType}
+            </if>
+            <if test="param.startTime != null and param.endTime != null">
+                and d.tran_time between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.custId != null and param.custId != ''">
+                and d.cust_id = #{param.custId}
+            </if>
+            <if test="param.transNo != null and param.transNo != ''">
+                and d.trans_no like concat('%',#{param.transNo},'%')
+            </if>
+            <if test="param.tranInInfo != null and param.tranInInfo != ''">
+                and (t.tran_in_wallet_id like concat('%',#{param.tranInInfo},'%')
+                or t.tran_in_wallet_name like concat('%',#{param.tranInInfo},'%'))
+            </if>
+            <if test="param.tranOutInfo != null and param.tranOutInfo != ''">
+                and (t.tran_out_wallet_id like concat('%',#{param.tranOutInfo},'%')
+                or t.tran_out_wallet_name like concat('%',#{param.tranOutInfo},'%'))
+            </if>
+            <if test="param.orderType != null">
+                AND t.`order_type` =#{param.orderType}
+            </if>
+            <if test="param.corporateId != null">
+                AND xci.`corporate_id` =#{param.corporateId}
+            </if>
+        </if>
+        order by d.`tran_time` desc
+    </select>
+</mapper>

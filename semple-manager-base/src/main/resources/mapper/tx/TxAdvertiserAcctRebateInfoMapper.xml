@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.tx.TxAdvertiserAcctRebateInfoMapper">
+    <select id="queryHistoryRebateInfo" resultType="com.semple.manager.base.vo.resp.QueryTxHistoryRebateInfoRespVo">
+        SELECT
+        t.advertiser_id,
+        t.advertiser_name,
+        ci.cust_name,
+        respons.user_name responsName,
+        dept.dept_name,
+        t.first_industry,
+        t.second_industry,
+        ai.agent_name,
+        t.industry_class_name,
+        t.distribution_mode,
+        t.rebate_type_desc rebateTypeName,
+        t.public_policy,
+        t.public_after,
+        t.private_policy,
+        t.private_after,
+        t.create_time effectiveTime,
+        t.end_time
+        FROM tx_advertiser_acct_rebate_info t
+        LEFT JOIN customer_info ci ON ci.id=t.cust_id
+        LEFT JOIN sys_user respons ON respons.id= ci.respons_id
+        LEFT JOIN sys_dept dept ON dept.id=respons.dept_id
+        LEFT JOIN agent_info ai ON ai.id=t.agent_id
+        WHERE t.deleted=1
+        <if test="corporateId != null">
+            and ai.corporate_id = #{corporateId}
+        </if>
+          <if test="advertiserId != null">
+            and t.advertiser_id = #{advertiserId}
+        </if>
+        <if test="startTime != null">
+            AND (t.create_time &gt;= #{startTime} and (t.end_time &gt;= #{startTime} or t.end_time is null))
+        </if>
+        <if test="endTime != null">
+            AND (t.create_time &lt; #{endTime} and (t.end_time &gt; t.create_time or t.end_time is null))
+        </if>
+        ORDER BY t.id desc
+    </select>
+</mapper>

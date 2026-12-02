@@ -1,0 +1,2 @@
+INSERT INTO semple_manager.message_type (id, message_type_name, deleted, create_time, create_by, update_time, update_by) VALUES (1, '对公打款重复打款提醒', 1, '2024-09-05 11:28:12', '2', '2024-09-05 11:28:12', '1');
+INSERT INTO semple_manager.message_type (id, message_type_name, deleted, create_time, create_by, update_time, update_by) VALUES (2, '对公打款匹配多客户提醒', 1, '2024-09-05 11:28:12', '2', '2024-09-05 11:28:12', '1');

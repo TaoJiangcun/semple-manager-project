@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.AdvancesDelayApprovalMapper">
+
+    <select id="findAdvancesDelayApprovalPage" resultType="com.semple.manager.base.vo.resp.QueryAdvancesDelayApprovalRespVo">
+        SELECT t.id                              id,
+               t.advances_id                     advancesId,
+               t.applicant_id                    applicantId,
+               user.user_name                    applicantName,
+               t.cust_id                         custId,
+               cust.cust_name                    custName,
+               t.used_amount                     usedAmount,
+               t.add_amount                      addAmount,
+               t.delay_return_time               delayReturnTime,
+               t.return_time                     dueReturnTime,
+               t.des,
+               t.approval_status_code            approvalStatusCode,
+               t.approval_code                   approvalCode,
+               approvalStatus.dict_item_name     approvalStatusDesc,
+               advancesApproval.advances_type    advancesType,
+               advancesApproval.return_time      returnTime,
+               advancesApproval.return_time_type returnTimeType,
+               advancesApproval.amount advancesAmount,
+               t.create_time                     createTime
+        FROM advances_delay_approval t
+                 LEFT JOIN advances_approval advancesApproval ON advancesApproval.id = t.advances_id
+                 LEFT JOIN customer_info cust ON cust.id = t.cust_id
+                 LEFT JOIN customer_reserve_acct reserveAcct ON reserveAcct.id = t.reserve_acct_id
+                 LEFT JOIN sys_user user
+        ON user.id = t.applicant_id
+            LEFT JOIN sys_dict_item approvalStatus ON approvalStatus.dict_item_value = t.approval_status_code AND approvalStatus.dict_type_code='APPROVAL_STATUS'
+            ${ew.customSqlSegment}
+
+    </select>
+</mapper>

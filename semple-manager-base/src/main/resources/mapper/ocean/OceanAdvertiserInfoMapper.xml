@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.OceanAdvertiserInfoMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryOceanAdvertiserInfoRespVo">
+        SELECT
+            t.id id,
+            t.advertiser_status advertiserStatus,
+            t.advertiser_id advertiserId,
+            t.first_industry_name firstIndustryName,
+            t.second_industry_name secondIndustryName,
+            t.advertiser_name advertiserName,
+            t.adv_company_id advCompanyId,
+            t.adv_company_name advCompanyName,
+            t.ad_create_time adCreateTime,
+            t.bind_time bindTime,
+            t.self_operation_tag selfOperationTag,
+            t.first_agent_company_id firstAgentCompanyId,
+            t.first_agent_company_name firstAgentCompanyName,
+            t.first_agent_id firstAgentId,
+            t.first_agent_name firstAgentName,
+            t.customer_sale_name customerSaleName,
+            t.auth_expire_date authExpireDate,
+            t.contact_name contactName,
+            t.optimizer_id optimizerId,
+            t.optimizer_name optimizerName,
+            t.collaborators collaborators,
+            t.brand_optimizer_id brandOptimizerId,
+            t.brand_optimizer_name brandOptimizerName,
+            t.brand_collaborators brandCollaborators,
+            t.sale_id saleId,
+            t.sale_name saleName,
+            s2.cust_id custId,
+            s5.cust_name custName,
+            s2.wallet_id walletId,
+            s2.wallet_name walletName,
+            s4.rebate_type_name rebateTypeName,
+            s3.public_policy publicPolicy,
+            s3.public_after publicAfter,
+            s3.private_policy privatePolicy,
+            s3.private_after privateAfter,
+            s6.user_name responsName,
+            s7.dept_name responsDept
+        FROM ocean_advertiser_info t
+                 LEFT JOIN wallet_ocean_advertiser_relation s1 on t.id = s1.ocean_advertiser_info_id
+                 LEFT JOIN wallet_acct_info s2 on s1.wallet_acct_info_id = s2.id
+                 LEFT JOIN wallet_rebate_info s3 on s3.wallet_id = s1.wallet_acct_info_id and s3.agent_id=s2.agent_id  and s3.cust_id=s2.cust_id and s3.effective_status_code='IN_EFFECTIVE' and s3.deleted=1
+                 LEFT JOIN rebate_type s4 on s4.id = s3.rebate_type_id
+                 LEFT JOIN customer_info s5 on s5.id = s2.cust_id and s5.deleted=1
+                 LEFT JOIN sys_user s6 on s6.id = s5.respons_id
+                 LEFT JOIN sys_dept s7 on s7.id = s6.dept_id
+        WHERE t.deleted=1 and s2.agent_id in (SELECT agent_info.id FROM agent_info WHERE agent_info.deleted = 1 and agent_info.corporate_id=#{corporateId})
+        <if test="walletId != null">
+            and s2.wallet_id = #{walletId}
+        </if>
+        <if test="walletIds != null and walletIds.size > 0">
+            and s2.wallet_id in
+            <foreach item="id" collection="walletIds" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+        order by t.id desc
+    </select>
+</mapper>

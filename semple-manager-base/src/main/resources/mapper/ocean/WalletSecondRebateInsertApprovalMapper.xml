@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ocean.WalletSecondRebateInsertApprovalMapper">
+
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.tx.QueryTxWalletRebateInsertApprovalRespVo">
+        SELECT
+        twria.id,
+        twria.approval_status_code,
+        twria.cust_id,
+        ci.cust_name,
+        twria.wallet_id,
+        twi.wallet_name,
+        twria.effective_type,
+        twria.effective_time,
+        twria.rebate_type_id,
+        rt.rebate_type_name,
+        twria.public_policy,
+        twria.public_after,
+        twria.private_policy,
+        twria.private_after,
+        twria.applicant_id,
+        su.user_name applicantName,
+        twria.create_time,
+        twria.approval_code
+        FROM wallet_second_rebate_insert_approval twria
+        LEFT JOIN customer_info ci ON ci.id = twria.cust_id
+        LEFT JOIN wallet_second_acct_info twi ON twi.wallet_id = twria.wallet_id
+        LEFT JOIN rebate_type rt ON rt.id = twria.rebate_type_id
+        LEFT JOIN sys_user su ON twria.applicant_id = su.id
+        WHERE twria.deleted=1
+        and twi.deleted=1
+        <if test="custId != null and custId != ''">
+            AND twria.cust_id = #{custId}
+        </if>
+        <if test="approvalStatusCode != null and approvalStatusCode != ''">
+            AND twria.approval_status_code = #{approvalStatusCode}
+        </if>
+        <if test="corporateId != null and corporateId != ''">
+            AND twria.corporate_id = #{corporateId}
+        </if>
+        ORDER BY twria.id DESC
+    </select>
+
+    <select id="findByPendingApproval"
+            resultType="com.semple.manager.base.bean.tx.TxWalletRebateInsertApproval">
+        SELECT
+            *
+        FROM
+            wallet_second_rebate_insert_approval
+        where wallet_id=#{walletId} and deleted=1 and approval_status_code='PENDING_APPROVAL'
+    </select>
+</mapper>

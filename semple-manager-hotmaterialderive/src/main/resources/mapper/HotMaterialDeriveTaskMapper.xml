@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.hotmaterialderive.mapper.HotMaterialDeriveTaskMapper">
+
+
+    <select id="findPage" parameterType="com.semple.manager.hotmaterialderive.req.vo.QueryTaskReqVo" resultType="com.semple.manager.hotmaterialderive.resp.vo.TaskListRespVo">
+        select
+            t.id,
+            t.advertiser_id as advertiserId,
+            t.advertiser_name as advertiserName,
+            t.material_file_name as filename,
+            (case  when t.`task_status` = 'FAILED' then '任务失败'
+            when t.`task_status` = 'INIT' then '任务初始化'
+            when t.`task_status` = 'PART_SUCCESS' then '任务部分成功'
+            when t.`task_status` = 'PPOCESSING' then '任务处理中'
+            when t.`task_status` = 'SUCCESS'  then '任务成功' else '' end) taskStatusDes,
+            t.`task_status` AS taskStatus,
+            t.status_code as statusCode,
+            t.status_message as statusMessage,
+            (select count(*)  from hot_material_derive_task_video as v where v.hot_material_derive_id = t.id)   videoCount,
+            u.user_name as createBy,
+            date_format(t.create_time,'%Y-%m-%d %H:%i:%s') as  createTime
+        from hot_material_derive_task as t left join sys_user as u on (t.create_by = u.id)
+        <where>
+            t.deleted =1
+            <if test="queryTaskReqVo.taskStatus !=null and queryTaskReqVo.taskStatus != ''">
+                AND t.`task_status` = #{queryTaskReqVo.taskStatus}
+            </if>
+            <if test="queryTaskReqVo.startTime != null and queryTaskReqVo.startTime != '' ">
+                AND  DATE_FORMAT(t.`create_time`,'%Y-%m-%d') &gt;= #{queryTaskReqVo.startTime}
+            </if>
+            <if test="queryTaskReqVo.endTime != null and  queryTaskReqVo.endTime != ''">
+                AND  DATE_FORMAT(t.`create_time`,'%Y-%m-%d') &lt;=  #{queryTaskReqVo.endTime}
+            </if>
+            <if test="queryTaskReqVo.advertiserId != null and  queryTaskReqVo.advertiserId != ''">
+                AND  t.`advertiser_id` =  #{queryTaskReqVo.advertiserId}
+            </if>
+            <if test="queryTaskReqVo.materialId != null and  queryTaskReqVo.materialId != ''">
+                AND  t.`material_id` =  #{queryTaskReqVo.materialId}
+            </if>
+            <if test="queryTaskReqVo.corporateId != null">
+                AND  t.corporate_id =  #{queryTaskReqVo.corporateId}
+            </if>
+        </where>
+         order by t.create_time desc
+    </select>
+
+
+    <select id="getSuccessCount" resultType="int" parameterType="Long">
+        select count(*) from hot_material_derive_task as v
+                        where v.`task_status` = 'SUCCESS' and v.deleted = 1  AND  v.corporate_id =  #{corporateId}
+    </select>
+
+    <select id="getFailCount" resultType="int">
+        select count(*) from hot_material_derive_task as v
+                        where v.`task_status` = 'FAILED' and v.deleted = 1 AND  v.corporate_id =  #{corporateId}
+    </select>
+</mapper>

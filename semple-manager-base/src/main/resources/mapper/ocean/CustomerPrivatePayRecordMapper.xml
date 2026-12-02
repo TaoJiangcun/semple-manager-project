@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.CustomerPrivatePayRecordMapper">
+
+    <insert id="batchInsertScreenshot" parameterType="java.util.List">
+        INSERT INTO cust_pay_record_screenshot (
+            pay_record_id,
+            screenshot_url
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.payRecordId},
+            #{data.screenshotUrl}
+            )
+        </foreach>
+    </insert>
+
+    <select id="queryList" parameterType="com.semple.manager.base.vo.req.QueryCustPrivPayRecordReqVo" resultType="com.semple.manager.base.vo.resp.QueryCustPriPayRecordRespVo">
+        select
+            p.`id`,
+            p.`cust_id` as custId,
+            c.cust_name as custName,
+            c.respons_id as responsId,
+            p.`pay_acct_name` as payAcctName,
+            p.`pay_acct_no` as payAcctNo,
+            p.`collect_acct_name` as collectAcctName,
+            p.`collect_acct_no` as collectAcctNo,
+            p.`reserve_fund_id` as reserveFundId,
+            p.`pay_amount` as payAmount,
+            p.extra_amount as extraAmount,
+            p.reason,
+            p.`pay_screenshot` as screenshot,
+            p.`received_time` AS  receivedTime,
+            p.`claim_by` AS claimById,
+            p.`claim_time` as claimTime,
+            p.`approval_status` as approvalStatus,
+            p.reject_reason as rejectReason,
+            p.pay_acct_id as payAcctId,
+            p.receipt_id as receiptId
+        from `customer_private_pay_record` as p
+        INNER JOIN recipient_info AS ri ON (p.`collect_acct_name` = ri.`receipt_name` AND p.`collect_acct_no` = ri.`bank_card_num`)
+        left join `customer_info` as c on (p.`cust_id` = c.`id`)
+        <if test="param.reserveFundName !=null and param.reserveFundName != ''">
+            left join `customer_reserve_acct` AS ra on ra.id = p.`reserve_fund_id`
+        </if>
+        where p.`deleted` = 1 and ri.`deleted` = 1 and ri.corporate_id = c.corporate_id
+        <if test="param != null">
+            <if test="param.custId !=null and param.custId != ''">
+                and p.cust_id = #{param.custId}
+            </if>
+            <if test="param.payAcctNo !=null and param.payAcctNo != ''">
+                and p.pay_acct_no = #{param.payAcctNo}
+            </if>
+            <if test="param.payAcctName !=null and param.payAcctName != ''">
+                and p.pay_acct_name = #{param.payAcctName}
+            </if>
+            <if test="param.collectAcctNo !=null and param.collectAcctNo != ''">
+                and p.collect_acct_no = #{param.collectAcctNo}
+            </if>
+            <if test="param.reserveFundName !=null and param.reserveFundName != ''">
+                and ra.name like concat ('%',#{param.reserveFundName} ,'%')
+            </if>
+            <if test="param.startTime != null and param.endTime != null ">
+                AND p.`received_time` between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.corporateId != null">
+                AND `c`.corporate_id = #{param.corporateId}
+            </if>
+            <if test="param.approvalStatus != null">
+                AND p.approval_status = #{param.approvalStatus}
+            </if>
+            <if test="param.id != null and param.id != ''">
+                AND p.id = #{param.id}
+            </if>
+        </if>
+        order by p.`claim_time` desc
+    </select>
+
+
+    <select id="queryPayRecord" parameterType="java.util.Map" resultType="com.semple.manager.base.bean.ocean.CustomerPrivatePayRecord">
+        select
+        p.id,
+        p.cust_id as custId,
+        p.pay_acct_name as payAcctName,
+        p.pay_acct_no as payAcctNo,
+        p.collect_acct_name as collectAcctName,
+        p.collect_acct_no as collectAcctNo,
+        p.pay_amount as payAmount,
+        (select c.user_name from `sys_user` as c where c.id =  p.`create_by`) as createBy,
+        p.create_time as createTime
+        from `customer_private_pay_record` as p
+        <where>
+            p.deleted = 1
+            <if test="payAcctNo != null and payAcctNo != ''">
+                and p.pay_acct_no = #{payAcctNo,jdbcType=VARCHAR}
+            </if>
+            <if test="payAcctName != null and payAcctName != ''">
+                and p.pay_acct_name = #{payAcctName,jdbcType=VARCHAR}
+            </if>
+            <if test="collectAcctName != null and collectAcctName != ''">
+                and p.collect_acct_name = #{collectAcctName,jdbcType=VARCHAR}
+            </if>
+            <if test="collectAcctNo != null and collectAcctNo != ''">
+                and p.collect_acct_no = #{collectAcctNo,jdbcType=VARCHAR}
+            </if>
+            <if test="payAmount != null ">
+                and p.pay_amount = #{payAmount,jdbcType=DECIMAL}
+            </if>
+            <if test="receivedTime != null and receivedTime != '' ">
+                and date_format(p.received_time,'%Y-%m-%d %H:%i:%S') = #{receivedTime,jdbcType=VARCHAR}
+            </if>
+        </where>
+    </select>
+
+    <select id="amountStatistics" resultType="com.semple.manager.base.vo.resp.PrivatePayRecordStatisticsRespVo">
+        select sum(p.pay_amount) payAmount,
+               sum(p.extra_amount) extraAmount
+        from customer_private_pay_record as p
+        INNER JOIN recipient_info AS ri ON (p.`collect_acct_name` = ri.`receipt_name` AND p.`collect_acct_no` = ri.`bank_card_num`)
+        left join `customer_info` as c on (p.`cust_id` = c.`id`)
+        <if test="param.reserveFundName !=null and param.reserveFundName != ''">
+            left join `customer_reserve_acct` AS ra on ra.id = p.`reserve_fund_id`
+        </if>
+        where p.`deleted` = 1 and ri.`deleted` = 1 and ri.corporate_id = c.corporate_id
+        <if test="param != null">
+            <if test="param.custId !=null and param.custId != ''">
+                and p.cust_id = #{param.custId}
+            </if>
+            <if test="param.payAcctNo !=null and param.payAcctNo != ''">
+                and p.pay_acct_no = #{param.payAcctNo}
+            </if>
+            <if test="param.payAcctName !=null and param.payAcctName != ''">
+                and p.pay_acct_name = #{param.payAcctName}
+            </if>
+            <if test="param.collectAcctNo !=null and param.collectAcctNo != ''">
+                and p.collect_acct_no = #{param.collectAcctNo}
+            </if>
+            <if test="param.reserveFundName !=null and param.reserveFundName != ''">
+                and ra.name like concat ('%',#{param.reserveFundName} ,'%')
+            </if>
+            <if test="param.startTime != null and param.endTime != null ">
+                AND p.`received_time` between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.corporateId != null">
+                AND ri.corporate_id = #{param.corporateId}
+            </if>
+        </if>
+    </select>
+
+    <select id="pageList" resultType="com.semple.manager.base.vo.resp.CustPriPayRecordPageRespVo">
+        select
+        p.`id`,
+        c.cust_name as custName,
+        p.`pay_acct_name` as payAcctName,
+        p.`pay_acct_no` as payAcctNo,
+        p.`collect_acct_name` as collectAcctName,
+        p.`collect_acct_no` as collectAcctNo,
+        p.`pay_amount` as payAmount,
+        p.`received_time` AS  receivedTime,
+        p.`claim_by` AS claimById,
+        p.`claim_time` as claimTime,
+        p.extra_amount as extraAmount,
+        p.approval_status as approvalStatus,
+        p.`pay_screenshot` as screenshot,
+        p.reject_reason as rejectReason
+        from `customer_private_pay_record` as p
+        INNER JOIN recipient_info AS ri ON (p.`collect_acct_name` = ri.`receipt_name` AND p.`collect_acct_no` = ri.`bank_card_num`)
+        left join `customer_info` as c on (p.`cust_id` = c.`id`)
+        where p.`deleted` = 1 and ri.`deleted` = 1 and ri.corporate_id = c.corporate_id
+        <if test="param != null">
+            <if test="param.custId != null and param.custId != ''">
+                and p.cust_id = #{param.custId}
+            </if>
+            <if test="param.payAcctNo !=null and param.payAcctNo != ''">
+                and p.pay_acct_no = #{param.payAcctNo}
+            </if>
+            <if test="param.payAcctName !=null and param.payAcctName != ''">
+                and p.pay_acct_name = #{param.payAcctName}
+            </if>
+            <if test="param.collectAcctNo !=null and param.collectAcctNo != ''">
+                and p.collect_acct_no = #{param.collectAcctNo}
+            </if>
+            <if test="param.startTime != null and param.endTime != null ">
+                AND p.`received_time` between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.corporateId != null">
+                AND ri.corporate_id = #{param.corporateId}
+            </if>
+            <if test="param.approvalStatus != null">
+                AND p.approval_status = #{param.approvalStatus}
+            </if>
+        </if>
+        order by p.`claim_time` desc
+    </select>
+
+    <select id="amountStatisticsTwo" resultType="java.math.BigDecimal">
+        select sum(p.pay_amount) payAmount
+        from `customer_private_pay_record` as p
+        INNER JOIN recipient_info AS ri ON (p.`collect_acct_name` = ri.`receipt_name` AND p.`collect_acct_no` = ri.`bank_card_num`)
+        left join `customer_info` as c on (p.`cust_id` = c.`id`)
+        where p.`deleted` = 1 and ri.`deleted` = 1 and ri.corporate_id = c.corporate_id
+        <if test="param != null">
+            <if test="param.custId !=null and param.custId != ''">
+                and p.cust_id = #{param.custId}
+            </if>
+            <if test="param.payAcctNo !=null and param.payAcctNo != ''">
+                and p.pay_acct_no = #{param.payAcctNo}
+            </if>
+            <if test="param.payAcctName !=null and param.payAcctName != ''">
+                and p.pay_acct_name = #{param.payAcctName}
+            </if>
+            <if test="param.collectAcctNo !=null and param.collectAcctNo != ''">
+                and p.collect_acct_no = #{param.collectAcctNo}
+            </if>
+            <if test="param.startTime != null and param.endTime != null ">
+                AND p.`received_time` between #{param.startTime} and #{param.endTime}
+            </if>
+            <if test="param.corporateId != null">
+                AND ri.corporate_id = #{param.corporateId}
+            </if>
+            <if test="param.approvalStatus != null">
+                AND p.approval_status = #{param.approvalStatus}
+            </if>
+        </if>
+    </select>
+
+    <select id="queryByCorporateIdAndApprovalStatus" resultType="java.lang.Long">
+        select count(1)
+        from customer_private_pay_record cppr
+                 left join customer_info ci on cppr.cust_id = ci.id
+        where cppr.deleted = 1
+          and ci.deleted = 1
+          and ci.corporate_id = #{corporateId}
+          and cppr.approval_status = ${approvalStatus}
+    </select>
+</mapper>

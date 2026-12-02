@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.hotmaterialderive.mapper.SysDeptMapper">
+
+
+    <select id="getNextlevelDept" resultType="com.semple.manager.hotmaterialderive.bean.SysDept"  >
+            with recursive t1 as(
+                select a.id,a.parent_dept_id from `sys_dept` a where id= #{deptId}
+                union all
+                select t2.id,t2.parent_dept_id from `sys_dept` t2 inner join t1 on t1.id = t2.parent_dept_id
+            )
+            select * from t1
+            order by t1.id, t1.parent_dept_id
+    </select>
+</mapper>

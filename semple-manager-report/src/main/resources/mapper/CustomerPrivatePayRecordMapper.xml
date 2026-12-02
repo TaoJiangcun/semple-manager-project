@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.report.mapper.CustomerPrivatePayRecordMapper">
+
+    <select id="statisticsAmount" resultType="java.math.BigDecimal">
+        SELECT
+        sum(t.pay_amount)
+        FROM
+        customer_private_pay_record t
+        <if test="param != null and (param.corporateId != null or param.tags != null)">
+            LEFT JOIN customer_info ci ON t.cust_id = ci.id
+        </if>
+        WHERE
+        t.deleted = 1
+        <if test="param != null and (param.corporateId != null or param.tags != null)">
+            AND ci.deleted = 1
+        </if>
+        <if test="param != null">
+            <if test="param.corporateId != null">
+                and ci.corporate_id = #{param.corporateId}
+            </if>
+            <if test="param.tags != null">
+                and ci.tags like concat('%',#{param.tags},'%')
+            </if>
+            <if test="startTime != null and endTime != null">
+                and t.received_time between #{startTime} and #{endTime}
+            </if>
+        </if>
+    </select>
+</mapper>

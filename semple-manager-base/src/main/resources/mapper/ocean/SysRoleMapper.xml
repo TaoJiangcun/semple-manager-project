@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.SysRoleMapper">
+
+
+    <select id="queryAll" resultType="com.semple.manager.base.vo.resp.QueryAllRoleRespVo" parameterType="java.util.Map">
+         SELECT   s.role_id as roleId,
+                 s.role_name as roleName,
+                 s.role_key as roleKey
+         from sys_role as s
+        <where>
+             s.deleted = 1
+            <if test="corporateId !=null">
+                and  s.corporate_id = #{corporateId}
+            </if>
+            <if test="roleName != null and roleName != ''">
+                and s.role_name like concat ('%',#{roleName},'%')
+            </if>
+        </where>
+        order by s.role_sort
+    </select>
+
+
+    <select id="queryById" resultType="com.semple.manager.base.bean.system.SysRole" parameterType="java.lang.Long" >
+        select
+          role_id as roleId,
+          role_name as roleName,
+          role_key as roleKey
+        from sys_role where deleted = 1
+        <if test="roleId != null">
+            and role_id = #{roleId}
+        </if>
+    </select>
+
+
+    <select id="queryByRoleName"  resultType="java.lang.Integer">
+        select
+          count(*)
+        from sys_role where deleted = 1
+        <if test="roleName != null and roleName != ''">
+            and role_name = #{roleName}
+        </if>
+        <if test="corporateId != null">
+            and corporate_id = #{corporateId}
+        </if>
+    </select>
+
+
+    <select id="queryRoleList" parameterType="com.semple.manager.base.bean.vo.RoleListVo"
+            resultType="com.semple.manager.base.vo.resp.QueryRoleListRespVo">
+        SELECT * FROM ( SELECT ur.id AS id,
+        u.user_name AS NAME,
+        sd.`dept_name` AS deptName,
+        r.`role_name` AS roleName,
+        r.`role_id` AS roleId,
+        (SELECT user_name FROM `sys_user` WHERE id = (SELECT leader_user_id FROM `sys_dept` d WHERE d.id = u.dept_id))
+        AS leaderUserName,
+        DATE_FORMAT(ur.`create_time`,'%Y-%m-%d %H:%i') as createTime,
+        '1' AS roleType,
+        ur.create_by
+        FROM `sys_user_role` AS ur INNER JOIN `sys_user` AS u ON(u.id = ur.`user_id`) LEFT JOIN `sys_role` AS r ON
+        (ur.`role_id` = r.`role_id`) LEFT JOIN `sys_dept` AS sd ON (u.`dept_id` = sd.`id`)
+        <where>
+            ur.deleted = 1
+            <if test="roleListVo.corporateId != null">
+                and u. corporate_id = #{roleListVo.corporateId}
+            </if>
+            <if test="roleListVo.userName != null">
+                and u.user_name like concat ('%',#{roleListVo.userName},'%')
+            </if>
+            <if test="roleListVo.roleId != null">
+                and r.`role_id` = #{roleListVo.roleId}
+            </if>
+        </where>
+        <if test="roleListVo.userName == null or roleListVo.userName == ''">
+            UNION
+            SELECT rd.id AS id,
+            d.dept_name AS NAME,
+            NULL AS deptName,
+            r.`role_name` AS roleName,
+            r.`role_id` AS roleId,
+            (SELECT user_name FROM `sys_user` WHERE id = (SELECT leader_user_id FROM `sys_dept` d WHERE d.id =
+            rd.dept_id)) AS leaderUserName,
+            DATE_FORMAT(rd.`create_time`,'%Y-%m-%d %H:%i') as createTime,
+            '2' AS roleType,
+            rd.create_by
+            FROM `sys_role_dept` AS rd INNER JOIN `sys_dept` AS d ON(d.id = rd.dept_id) LEFT JOIN `sys_role` AS r ON
+            (rd.`role_id` = r.`role_id`)
+            <where>
+                rd.deleted = 1
+                <if test="roleListVo.corporateId != null">
+                    and d.corporate_id = #{roleListVo.corporateId}
+                </if>
+                <if test="roleListVo.roleId != null">
+                    AND r.`role_id` = #{roleListVo.roleId}
+                </if>
+            </where>
+        </if>
+        ) AS A ORDER BY A.createTime DESC
+    </select>
+
+    <insert id="add" parameterType="com.semple.manager.base.bean.system.SysRole" useGeneratedKeys="true"
+            keyProperty="roleId" keyColumn="role_id">
+        insert into sys_role
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="roleName != null and roleName != ''">
+                role_name,
+            </if>
+            <if test="roleKey != null and roleKey != ''">
+                role_key,
+            </if>
+            <if test="corporateId != null and corporateId != ''">
+                corporate_id,
+            </if>
+            <if test="roleSort != null">
+                role_sort,
+            </if>
+            <if test="createBy != null and createBy != ''">
+                create_by,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test=" roleName != null and roleName != ''">
+                #{roleName,jdbcType=VARCHAR},
+            </if>
+            <if test="roleKey != null and  roleKey != ''">
+                #{roleKey,jdbcType=VARCHAR},
+            </if>
+            <if test="corporateId != null and corporateId != ''">
+                #{corporateId,jdbcType=BIGINT},
+            </if>
+            <if test="roleSort != null">
+                #{roleSort,jdbcType=INTEGER},
+            </if>
+            <if test="createBy != null and createBy != ''">
+                #{createBy,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </insert>
+
+    <select id="getUserRoles" resultType="com.semple.manager.base.bean.system.SysRole" parameterType="String" >
+        SELECT
+            r.`role_id` AS roleId,
+            r.role_name AS roleName,
+            r.role_key AS roleKey,
+            r.corporate_id AS corporateId,
+            r.role_sort AS roleSort,
+            r.create_by AS createBy
+        FROM sys_role AS r  INNER JOIN sys_user_role AS ur ON(r.`role_id` = ur.`role_id`)
+        where  ur.deleted = 1 and ur.`user_id` = #{userId}
+    </select>
+
+
+    <select id="getDeptRoles" resultType="com.semple.manager.base.bean.system.SysRole" parameterType="String" >
+        SELECT
+            r.`role_id` AS roleId,
+            r.role_name AS roleName,
+            r.role_key AS roleKey,
+            r.corporate_id AS corporateId,
+            r.role_sort AS roleSort,
+            r.create_by AS createBy
+        FROM sys_role AS r  INNER JOIN sys_role_dept AS rd ON(r.`role_id` = rd.`role_id`)
+        where  rd.deleted = 1 and rd.`dept_id` = #{deptId}
+    </select>
+
+
+    <update id="deleteUserRole" parameterType="java.lang.Long">
+        update sys_user_role set deleted = 0  where role_id = #{roleId} and deleted = 1
+    </update>
+
+
+    <update id="deleteDeptRole" parameterType="java.lang.Long">
+        update sys_role_dept set deleted = 0  where role_id = #{roleId} and deleted = 1
+    </update>
+</mapper>

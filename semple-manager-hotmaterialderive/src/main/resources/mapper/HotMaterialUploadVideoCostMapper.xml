@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.hotmaterialderive.mapper.HotMaterialUploadVideoCostMapper">
+
+    <insert id="batchInsert" parameterType="com.semple.manager.hotmaterialderive.bean.HotMaterialUploadVideoCost">
+        INSERT INTO hot_material_upload_video_cost (
+        id,
+        advertiser_id,
+        advertiser_name,
+        acct_type,
+        acct_type_id,
+        material_id,
+        video_id,
+        video_url,
+        poster_url,
+        file_name,
+        video_type,
+        stat_cost,
+        roi,
+        cost,
+        agent_id,
+        corporate_id,
+        deleted,
+        create_by,
+        create_time
+        ) VALUES
+        <foreach item="data" collection="list" separator=",">
+            (
+            #{data.id},
+            #{data.advertiserId},
+            #{data.advertiserName},
+            #{data.acctType},
+            #{data.acctTypeId},
+            #{data.materialId},
+            #{data.videoId},
+            #{data.videoUrl},
+            #{data.posterUrl},
+            #{data.fileName},
+            #{data.videoType},
+            #{data.statCost},
+            #{data.roi},
+            #{data.cost},
+            #{data.agentId},
+            #{data.corporateId},
+            1,
+            #{data.createBy},
+            now()
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="findGroupByAdvertiserId" resultType="String">
+        select cost.advertiser_id
+        from hot_material_upload_video_cost as cost
+        where cost.acct_type = #{acctType}
+          and cost.corporate_id = #{corporateId}
+        group by cost.advertiser_id
+    </select>
+
+    <select id="queryAdvMaterials" parameterType="String" resultType="Long">
+        select cost.material_id
+        from hot_material_upload_video_cost as cost
+        where cost.material_id != '-' and cost.advertiser_id = #{advertiserId}
+    </select>
+
+
+    <update id="batchUpdate">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE hot_material_upload_video_cost as cost
+            <trim prefix="SET" suffixOverrides=",">
+                <if test="item.materialName != null">
+                    cost.material_name = #{item.materialName},
+                </if>
+                <if test="item.statCost != null">
+                    cost.stat_cost = #{item.statCost},
+                </if>
+                <if test="item.roi != null">
+                    cost.roi = #{item.roi},
+                </if>
+                <if test="item.cost != null">
+                    cost.cost = #{item.cost},
+                </if>
+                update_time = NOW()
+           </trim>
+            WHERE cost.advertiser_id = #{item.advertiserId} and cost.material_id = #{item.materialId}
+        </foreach>
+    </update>
+
+
+    <select id="queryList" resultType="com.semple.manager.hotmaterialderive.resp.vo.UploadVideoCostRespVo">
+        select cost.id,
+               cost.advertiser_id   as advertiserId,
+               cost.advertiser_name as advertiserName,
+               cost.acct_type       as acctType,
+               cost.material_id     as materialId,
+               cost.material_name   as materialName,
+               cost.video_id        as videoId,
+               cost.video_url       as videoUrl,
+               cost.poster_url      as posterUrl,
+               cost.file_name       as fileName,
+               cost.video_type      as videoType,
+               cost.stat_cost       as statCost,
+               cost.roi             as roi,
+               cost.cost,
+               cost.agent_id        as agentId,
+               agent.agent_name     as agentName,
+               cost.acct_type_id    as acctTypeId,
+               acct.acct_type_name  as acctTypeName
+        from hot_material_upload_video_cost as cost
+                 inner join agent_info as agent on cost.agent_id = agent.id
+                 inner join acct_type_info as acct on cost.acct_type_id = acct.id
+        where cost.deleted = 1
+          and cost.corporate_id = #{corporateId}
+    </select>
+</mapper>

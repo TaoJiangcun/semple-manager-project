@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project default="Replace_Config_With_Dev" basedir="." name="semple-manager-out">
+
+
+    <property name="semple-manager-out.sh" value="target\semple-manager-out.sh"/>
+    <property name="application.yml" value="src\main\resources\application.yml"/>
+    <target name="Replace_Config_With_Dev">
+        <copy tofile="${semple-manager-out.sh}" file="deploy/semple-manager-out.sh.dev" overwrite="true"/>
+        <copy tofile="${application.yml}" file="deploy/application.yml.dev" overwrite="true"/>
+    </target>
+    <target name="Replace_Config_With_Test">
+        <copy tofile="${semple-manager-out.sh}" file="deploy/semple-manager-out.sh.test" overwrite="true"/>
+        <copy tofile="${application.yml}" file="deploy/application.yml.test" overwrite="true"/>
+    </target>
+    <target name="Replace_Config_With_Pro">
+        <copy tofile="${semple-manager-out.sh}" file="deploy/semple-manager-out.sh.pro" overwrite="true"/>
+        <copy tofile="${application.yml}" file="deploy/application.yml.pro" overwrite="true"/>
+    </target>
+</project> 

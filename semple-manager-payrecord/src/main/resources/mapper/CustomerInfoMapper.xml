@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.payrecord.mapper.CustomerInfoMapper">
+
+
+    <select id="queryCust" resultType="com.semple.manager.payrecord.bean.CustomerInfo" parameterType="java.util.Map">
+        SELECT
+        c.`id`,
+        c.`cust_name` as custName,
+        c.`phone`,
+        c.respons_id as responsId,
+        c.recipient_ids as recipientIds
+        FROM `customer_info` AS c LEFT JOIN `customer_pay_acct` AS a ON (a.`cust_id` = c.`id`)
+        WHERE
+        a.`bank_no` = #{payAcctNo} and c.`deleted` =1 and a.`deleted` =1
+        <if test="corporateId != null">
+            AND c.`corporate_id` = #{corporateId}
+        </if>
+    </select>
+
+
+    <select id="queryBindCust" resultType="com.semple.manager.payrecord.bean.CustomerInfo"
+            parameterType="java.util.Map">
+        select
+        c.`id`,
+        c.`cust_name` as custName,
+        c.`phone`,
+        c.respons_id as responsId,
+        c.recipient_ids as recipientIds,
+        c.corporate_id as corporateId
+        from customer_info as c
+        where c.`deleted` =1 AND EXISTS (
+        SELECT 1
+        FROM recipient_info AS r
+        WHERE r.deleted = 1
+        AND r.bank_card_num = #{collectAcctNo}
+        AND r.corporate_id = c.corporate_id
+        AND (c.recipient_ids is null or c.recipient_ids = '[]' or JSON_CONTAINS(c.recipient_ids,  CAST(r.id AS CHAR)) > 0)
+        )
+        and EXISTS (select 1 from customer_pay_acct as a where a.bank_no = #{payAcctNo} and a.cust_id = c.id and
+        a.deleted = 1)
+        <!--        <if test="corporateId != null">-->
+<!--            and c.`corporate_id` = #{corporateId}-->
+<!--        </if>-->
+    </select>
+
+
+    <select id="queryCountByUserId" resultType="int"
+            parameterType="java.util.Map">
+        select
+          count(*)
+        from customer_info as c
+        where c.`deleted` =1 AND EXISTS (
+        SELECT 1
+        FROM recipient_info AS r
+        WHERE r.deleted = 1
+        AND r.bank_card_num = #{collectAcctNo}
+        AND r.corporate_id = #{corporateId}
+        AND JSON_CONTAINS(c.recipient_ids, CAST(r.id AS CHAR)) > 0
+        ) and c.`id` = #{custId}
+    </select>
+</mapper>

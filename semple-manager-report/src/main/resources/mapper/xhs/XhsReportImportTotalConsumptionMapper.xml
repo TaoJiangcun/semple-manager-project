@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.report.mapper.xhs.XhsReportImportTotalConsumptionMapper">
+
+    <insert id="batchInsert">
+        insert into xhs_report_import_total_consumption (id,date_str,cust_subject_name,cust_subject_id,primary_industry,second_industry
+        ,bid_opinions_cost,corporate_id) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id},#{item.dateStr},#{item.custSubjectName},#{item.custSubjectId},#{item.primaryIndustry},#{item.secondIndustry}
+            ,#{item.bidOpinionsCost},#{item.corporateId})
+        </foreach>
+    </insert>
+
+
+    <update id="truncateTable">
+        TRUNCATE TABLE `xhs_report_import_total_consumption`;
+    </update>
+</mapper>

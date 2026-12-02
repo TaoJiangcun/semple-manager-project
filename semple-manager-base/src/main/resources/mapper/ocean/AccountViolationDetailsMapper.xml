@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.AccountViolationDetailsMapper">
+    <select id="findByCorporateIdAndStatus" resultType="com.semple.manager.base.bean.ocean.AccountViolationDetails">
+        SELECT t.* FROM account_violation_details t
+            left join advertiser_acct_info s1 on s1.advertiser_id = t.advertiser_id and s1.deleted=1
+            left join agent_info s2 on s2.id=s1.agent_id
+        where t.corporate_id=#{corporateId} and t.status =#{status};
+    </select>
+    <select id="getCountByAdvertiserId" resultType="com.semple.manager.base.vo.resp.PointsAccountInfo">
+        SELECT IFNULL(SUM( CASE WHEN illegal_type = 1 THEN score END ),0) AS minorViolation,
+               IFNULL(SUM( CASE WHEN illegal_type = 2 THEN score END ),0) AS majorViolation FROM account_violation_details where deleted=1 and corporate_id=#{corporateId} and advertiser_id=#{advertiserId} and YEAR(push_time)=YEAR(CURRENT_DATE()) and deleted=1;
+    </select>
+    <select id="getSumByAdvertiserId" resultType="java.util.Map">
+        SELECT illegal_type, IFNULL(sum(score),0) violationDetailCount FROM account_violation_details where advertiser_id=#{advertiserId} and YEAR(push_time)=YEAR(CURRENT_DATE()) and deleted=1 group by illegal_type;
+    </select>
+    <select id="sumScoreByAdvertiserId" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(score), 0)
+        FROM account_violation_details
+        WHERE deleted = 1
+          AND corporate_id = #{corporateId}
+          AND advertiser_id = #{advertiserId}
+          AND illegal_type = #{illegalType}
+          AND status != 4
+          AND score > 0
+          AND push_time &gt;= #{startTime}
+    </select>
+    <select id="queryPointsAccountInfo" resultType="com.semple.manager.base.vo.resp.PointsAccountInfo">
+        SELECT
+            t.advertiser_id
+        FROM account_violation_details t
+        LEFT JOIN advertiser_acct_info s1 ON s1.advertiser_id=t.advertiser_id and t.agent_id=s1.agent_id
+        LEFT JOIN customer_info c ON c.id=s1.cust_id
+        WHERE t.deleted=1
+        <if test="reqVo.corporateId != null">
+            AND t.corporate_id=#{reqVo.corporateId}
+        </if>
+        <if test="reqVo.agentId != null">
+            AND t.agent_id= #{reqVo.agentId}
+        </if>
+        <if test="reqVo.custId != null">
+            AND s1.cust_id=#{reqVo.custId}
+        </if>
+        <if test="reqVo.responsId!=null">
+            AND c.respons_id= #{reqVo.responsId}
+        </if>
+        <if test="reqVo.advertiserName != null and reqVo.advertiserName != ''">
+            AND (s1.advertiser_name like concat('%',#{reqVo.advertiserName} ,'%') OR t.advertiser_id like concat('%',#{reqVo.advertiserName} ,'%'))
+        </if>
+        <if test="reqVo.startTime != null">
+            AND DATE(t.push_time) &gt;= #{reqVo.startTime}
+        </if>
+        <if test="reqVo.endTime != null">
+            AND DATE(t.push_time) &lt;= #{reqVo.endTime}
+        </if>
+        group by t.advertiser_id order by t.advertiser_id
+    </select>
+    <select id="findList" resultType="com.semple.manager.base.bean.ocean.AccountViolationDetails">
+        SELECT * FROM account_violation_details where deleted=1 and corporate_id=#{corporateId}
+        <if test="advertiserIds != null">
+            AND advertiser_id IN
+            <foreach item="item" collection="advertiserIds" separator="," open="(" close=")" >
+                #{item}
+            </foreach>
+        </if>
+        <if test="startTime != null">
+            AND DATE(push_time) &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND DATE(push_time) &lt;= #{endTime}
+        </if>
+    </select>
+</mapper>

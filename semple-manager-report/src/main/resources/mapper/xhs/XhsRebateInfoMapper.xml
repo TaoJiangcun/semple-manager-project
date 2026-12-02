@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.report.mapper.xhs.XhsRebateInfoMapper">
+    <select id="getRebateInfo" resultType="com.semple.manager.report.bean.xhs.XhsRebateInfo">
+        SELECT t.* FROM (SELECT xhs_rebate_info.* FROM xhs_rebate_info Left Join agent_info ON xhs_rebate_info.agent_id = agent_info.id where agent_info.corporate_id=#{corporateId}) t left join xhs_advertiser_acct_info s1 on s1.id=t.advertiser_acct_info_id where t.deleted=1 and s1.sub_advertiser_id=#{subAdvertiserId} and (
+        (t.effective_time&lt;#{startTime} and t.end_time is null and  t.deleted=1 and s1.deleted=1  and t.effective_status_code='IN_EFFECTIVE') or (t.effective_time&lt;#{startTime} and t.end_time&gt;=#{endTime} and t.effective_status_code='EXPIRED_EFFECTIVE')
+        )
+    </select>
+</mapper>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.semple.manager.base.mapper.ocean.IndustryClassRuleInfoMapper">
+    <insert id="batchInsert">
+        insert into industry_class_rule_info (first_industry_id, second_industry_id, distribution_mode_id, industry_class_id, create_by, update_by)
+        values
+            <foreach collection="list" item="item" separator=",">
+                (#{item.firstIndustryId},#{item.secondIndustryId},#{item.distributionModeId},#{item.industryClassId},#{item.createBy},#{item.updateBy})
+            </foreach>
+    </insert>
+
+    <select id="findCount" resultType="java.lang.Long">
+        SELECT
+            count(1)
+        FROM industry_class_rule_info t
+        LEFT JOIN industry_class_info ON industry_class_info.id = t.industry_class_id
+        ${ew.customSqlSegment}
+    </select>
+    <select id="findGroupByDistributionModeIdPage" resultType="com.semple.manager.base.vo.resp.QueryDistributionModeSelectRespVo">
+        SELECT
+            t.distribution_mode_id distributionModeId, distribution_mode.distribution_mode_name distributionModeName
+        FROM industry_class_rule_info t
+        LEFT JOIN distribution_mode ON distribution_mode.id = t.distribution_mode_id
+        WHERE t.industry_class_id = #{industryClassId} AND t.deleted=1
+        GROUP BY t.distribution_mode_id,distribution_mode.distribution_mode_name
+    </select>
+    <select id="findGroupByFirstIndustryId" resultType="com.semple.manager.base.vo.resp.QueryIndustryInfoRespVo">
+        SELECT
+            t.first_industry_id industryId, ocean_industry_info.industry_name industryName
+        FROM industry_class_rule_info t
+                 LEFT JOIN ocean_industry_info ON ocean_industry_info.id = t.first_industry_id
+        WHERE
+            t.industry_class_id = #{industryClassId}
+          <if test="distributionModeId!=null">
+              AND t.distribution_mode_id=#{distributionModeId}
+          </if>
+          <if test="distributionModeId==null">
+              AND t.distribution_mode_id IS NULL
+          </if>
+          AND t.deleted=1
+        GROUP BY t.first_industry_id, ocean_industry_info.industry_name
+    </select>
+    <select id="findGroupBySecondIndustryId" resultType="com.semple.manager.base.vo.resp.QueryIndustryInfoRespVo">
+        SELECT
+            t.second_industry_id industryId, ocean_industry_info.industry_name industryName
+        FROM industry_class_rule_info t
+        LEFT JOIN ocean_industry_info ON ocean_industry_info.id = t.second_industry_id
+        WHERE t.industry_class_id = #{industryClassId}
+        <if test="distributionModeId!=null">
+            AND t.distribution_mode_id=#{distributionModeId}
+        </if>
+        <if test="distributionModeId==null">
+            AND t.distribution_mode_id IS NULL
+        </if>
+          AND t.first_industry_id = #{firstIndustryId} AND t.deleted=1
+        GROUP BY t.second_industry_id,ocean_industry_info.industry_name
+    </select>
+    <select id="findInEffective" resultType="com.semple.manager.base.vo.resp.QueryIndustryClassRuleInfoListRespVo">
+        SELECT
+            t.industry_class_id industryClassId,
+            t1.industry_class_name industryClassName,
+            t1.acct_type_rule_id acctTypeRuleId,
+            t.create_by as createBy,
+            t.create_time as createTime,
+            t.update_time as updateTime
+        FROM industry_class_rule_info t
+                 LEFT JOIN industry_class_info t1 ON t1.id = t.industry_class_id
+                 LEFT JOIN acct_type_rule_info ON acct_type_rule_info.id = t1.acct_type_rule_id
+        WHERE
+            t.deleted=1
+          AND
+            acct_type_rule_info.effective_status_code = 'IN_EFFECTIVE'
+          <if test="acctTypeId!=null">
+              AND acct_type_rule_info.acct_type_id = #{acctTypeId}
+          </if>
+          <if test="firstIndustryId!=null">
+              AND t.first_industry_id=#{firstIndustryId}
+          </if>
+          <if test="secondIndustryId!=null">
+              AND t.second_industry_id=#{secondIndustryId}
+          </if>
+          <if test="distributionModeId==null">
+              AND t.distribution_mode_id IS NULL
+          </if>
+          <if test="distributionModeId!=null">
+              AND t.distribution_mode_id=#{distributionModeId}
+          </if>
+    </select>
+
+    <select id="findInEffectiveGroupByClassId" resultType="com.semple.manager.base.vo.resp.QueryIndustryClassRuleInfoListRespVo">
+        SELECT
+            ici.id industryClassId,
+            ici.industry_class_name industryClassName
+        FROM industry_class_info ici
+            LEFT JOIN industry_class_rule_info icri ON ici.id = icri.industry_class_id
+            LEFT JOIN acct_type_rule_info atri ON ici.acct_type_rule_id = atri.id
+        WHERE ici.deleted=1 and icri.deleted=1
+            AND atri.effective_status_code = 'IN_EFFECTIVE'
+            <if test="acctTypeId!=null">
+                AND atri.acct_type_id = #{acctTypeId}
+            </if>
+            <if test="firstIndustryId!=null">
+                AND icri.first_industry_id = #{firstIndustryId}
+            </if>
+            <if test="secondIndustryId!=null">
+                AND icri.second_industry_id = #{secondIndustryId}
+            </if>
+            <if test="distributionModeId==null">
+                AND icri.distribution_mode_id IS NULL
+            </if>
+            <if test="distributionModeId!=null">
+                AND icri.distribution_mode_id = #{distributionModeId}
+            </if>
+        group by ici.id
+    </select>
+
+     <select id="queryIndustryTotalInfo" resultType="com.semple.manager.base.vo.resp.QueryIndustryTotalInfoRespVo">
+        SELECT
+            atri.acct_type_id acctTypeId,
+            icri.first_industry_id firstIndustryId,
+            icri.second_industry_id secondIndustryId,
+            icri.distribution_mode_id distributionModeId,
+            ici.id industryClassId
+        FROM
+            industry_class_info ici
+                LEFT JOIN industry_class_rule_info icri ON ici.id = icri.industry_class_id
+                LEFT JOIN acct_type_rule_info atri ON ici.acct_type_rule_id = atri.id
+        WHERE
+            ici.deleted = 1
+          AND icri.deleted = 1
+          AND atri.effective_status_code = 'IN_EFFECTIVE'
+    </select>
+</mapper>

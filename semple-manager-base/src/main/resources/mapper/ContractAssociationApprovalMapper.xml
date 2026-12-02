@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.ContractAssociationApprovalMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.QueryContractAssociationApprovalRespVo">
+        SELECT
+            t.id,
+            t.corporate_id,
+            t.approval_code,
+            t.contract_type,
+            t.approval_status_code,
+            t.advertiser_entity_name,
+            t.associated_entity,
+            t.company_principal,
+            t.related_screenshot,
+            t.contract_id,
+            t.approval_time,
+            ca.contract_status,
+            ca.archived_files,
+            t.remark,
+            t.create_by,
+            su.user_name applicantName,
+            t.create_time
+        FROM contract_association_approval t Left Join sys_user su ON t.create_by=su.id LEFT JOIN contract_approval ca ON ca.id = t.contract_id
+        WHERE t.deleted = 1
+        <if test="corporateId != null">
+            AND t.corporate_id = #{corporateId}
+        </if>
+        <if test="approvalStatusCode != null and approvalStatusCode!=''">
+            AND t.approval_status_code = #{approvalStatusCode}
+        </if>
+        <if test="contractStatus !=null">
+            AND ca.contract_status = #{contractStatus}
+        </if>
+        <if test="contractType !=null">
+            AND t.contract_type = #{contractType}
+        </if>
+        <if test="companyPrincipal != null and companyPrincipal!=''">
+            AND t.company_principal LIKE CONCAT('%',#{companyPrincipal},'%')
+        </if>
+        <if test="advertiserEntityName != null and advertiserEntityName!=''">
+            AND t.advertiser_entity_name LIKE CONCAT('%',#{advertiserEntityName},'%')
+        </if>
+        <if test="associatedEntity != null and associatedEntity!=''">
+            AND t.associated_entity LIKE CONCAT('%',#{associatedEntity},'%')
+        </if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="getSubjectContractCount" resultType="java.util.Map">
+        select count(*) as num,
+               c.advertiser_entity_name as companyName
+        from contract_association_approval as c
+        where  c.advertiser_entity_name  in
+        <if test="companyNames != null and companyNames.size() > 0">
+            <foreach collection="companyNames" item="item" index="index" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        AND c.corporate_id = #{corporateId}
+        AND c.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL')
+        and c.deleted =1
+        group by  c.advertiser_entity_name
+    </select>
+    <select id="getCompanyPrincipal" resultType="java.lang.String">
+        select company_principal from contract_association_approval where corporate_id = #{corporateId}
+    </select>
+    <select id="findPageByAdvSubConsume"
+            resultType="com.semple.manager.base.vo.resp.QueryContractAssociationApprovalRespVo">
+        SELECT
+        t.id,
+        t.corporate_id,
+        t.approval_code,
+        t.contract_type,
+        t.approval_status_code,
+        t.advertiser_entity_name,
+        t.associated_entity,
+        t.company_principal,
+        t.related_screenshot,
+        t.contract_id,
+        t.approval_time,
+        ca.contract_status,
+        ca.archived_files,
+        t.remark,
+        t.create_by,
+        su.user_name applicantName,
+        t.create_time
+        FROM contract_association_approval t Left Join sys_user su ON t.create_by=su.id LEFT JOIN contract_approval ca ON ca.id = t.contract_id
+        WHERE t.deleted = 1 AND t.approval_status_code in ('PENDING_APPROVAL','APPROVED_APPROVAL')
+        <if test="corporateId != null">
+            AND t.corporate_id = #{corporateId}
+        </if>
+        <if test="advertiserEntityName != null and advertiserEntityName!=''">
+            AND t.advertiser_entity_name LIKE CONCAT('%',#{advertiserEntityName},'%')
+        </if>
+        ORDER BY t.id DESC
+    </select>
+</mapper>

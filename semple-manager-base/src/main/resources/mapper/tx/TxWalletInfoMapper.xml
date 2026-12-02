@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.semple.manager.base.mapper.tx.TxWalletInfoMapper">
+    <select id="findPage" resultType="com.semple.manager.base.vo.resp.tx.QueryTxWalletInfoRespVo">
+        SELECT
+            t.id,
+            t.wallet_id walletId,
+            t.wallet_name walletName,
+            t.agent_id,
+            ai.agent_name,
+            t.tx_agent_name,
+            t.cust_id custId,
+            ci.cust_name custName,
+            su.user_name responsName,
+            sd.dept_name deptName,
+            rt.rebate_type_name rebateTypeName,
+            twri.public_policy,
+            twri.public_after,
+            twri.private_policy,
+            twri.private_after,
+            t.bind_advertiser_cnt
+        FROM tx_wallet_info t
+        LEFT JOIN agent_info ai ON t.agent_id = ai.id
+        LEFT JOIN customer_info ci ON t.cust_id = ci.id
+        LEFT JOIN sys_user su ON su.id = ci.respons_id
+        LEFT JOIN sys_dept sd ON sd.id = su.dept_id
+        LEFT JOIN (SELECT * FROM tx_wallet_rebate_info s1 where s1.deleted=1 and s1.effective_time<![CDATA[<=]]>NOW() and s1.end_time is null ) twri ON twri.wallet_id=t.wallet_id
+        LEFT JOIN rebate_type rt on rt.id = twri.rebate_type_id
+        WHERE t.deleted=1
+          <if test="corporateId != null">
+            and ai.corporate_id = #{corporateId}
+        </if>
+        <if test="walletName != null and walletName != ''">
+            and (t.wallet_name like concat('%', #{walletName}, '%') or t.wallet_id like concat('%', #{walletName}, '%') )
+        </if>
+        <if test="custId != null and custId != ''">
+            and t.cust_id = #{custId}
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+    <select id="findListByCustId" resultType="com.semple.manager.base.vo.resp.tx.QueryTxWalletInfoRespVo">
+        SELECT
+            t.id,
+            t.wallet_id,
+            t.wallet_name,
+            s2.agent_name,
+            t.tx_agent_name,
+            t.cust_id,
+            s4.cust_name,
+            t.agent_id,
+            s1.public_policy,
+            s1.public_after,
+            s1.private_policy,
+            s1.private_after
+        FROM
+            tx_wallet_info t
+        LEFT JOIN tx_wallet_rebate_info s1 on s1.wallet_id = t.wallet_id and s1.effective_status_code='IN_EFFECTIVE' and s1.deleted=1
+        LEFT JOIN agent_info s2 on s2.id = t.agent_id and s2.deleted=1
+        LEFT JOIN customer_info s4 on s4.id = t.cust_id and s4.deleted=1
+        WHERE t.deleted=1 and t.cust_id = #{custId}
+        <if test="agentId != null">
+            and t.agent_id = #{agentId}
+        </if>
+        order by t.create_time desc
+    </select>
+</mapper>
